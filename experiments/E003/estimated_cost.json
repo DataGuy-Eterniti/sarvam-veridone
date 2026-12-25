@@ -1,0 +1,55 @@
+{
+  "status": "Estimate only. No request has been made and no spending is authorized.",
+  "price": {
+    "model": "sarvam-prism",
+    "inr_per_million_input_tokens": 4.0,
+    "gst_multiplier": 1.18,
+    "note": "Introductory public price recorded for E002. Check it before a live run."
+  },
+  "token_model": {
+    "fitted_on": "input tokens recorded in E002",
+    "tokens_per_character": 0.2579,
+    "constant": -20.1,
+    "largest_underestimate_factor": 1.345
+  },
+  "stages": {
+    "development, five candidates, one pass": {
+      "requests": 240,
+      "input_tokens": 82587,
+      "inr_excluding_gst": 0.3303
+    },
+    "final, current configuration and selected candidate, one pass": {
+      "requests": 180,
+      "input_tokens": 52119,
+      "inr_excluding_gst": 0.2085
+    },
+    "E001 regression, five candidates, three repeats": {
+      "requests": 36,
+      "input_tokens": 10960,
+      "inr_excluding_gst": 0.0438
+    },
+    "repeatability, selected candidate, development, one more pass": {
+      "requests": 80,
+      "input_tokens": 25033,
+      "inr_excluding_gst": 0.1001
+    },
+    "reviewer challenge cases, current configuration and selected candidate": {
+      "requests": 36,
+      "input_tokens": 10570,
+      "inr_excluding_gst": 0.0423
+    }
+  },
+  "total": {
+    "requests": 572,
+    "input_tokens": 181269,
+    "inr_excluding_gst": 0.7251,
+    "inr_including_gst": 0.8556
+  },
+  "pessimistic_total": {
+    "assumes": "largest E002 underestimate on every request, and 10% repeated",
+    "inr_including_gst": 1.2657
+  },
+  "proposed_limit_inr_including_gst": 2.0,
+  "limit_enforced_in_code_inr_excluding_gst": 1.695,
+  "shortest_duration_minutes_at_105_requests_per_minute": 5.4
+}

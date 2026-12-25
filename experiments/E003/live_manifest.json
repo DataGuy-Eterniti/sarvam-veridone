@@ -1,0 +1,32 @@
+{
+  "locked_at": "2026-12-25T12:18:08+00:00",
+  "criteria_approved_by_owner": true,
+  "sha256": {
+    "protocol.md": "2a353083fe423ee6e5f0fba051934217127a3b64675bbed2e0444b63de2f2f21",
+    "adjudication.csv": "571111b51a91df485805e3841d65747b9493321d7312d0eb1fb48b6afa41269a",
+    "scenarios.jsonl": "b1c7a25a6b626c338656806284f9656957d84141c0dd94f8556ae67934fe2590",
+    "split_manifest.json": "4c145eb68bcacf0ec134d0239bde541f55d64147b391a4e48dd9c5a4ef08cd22",
+    "review_manifest.json": "3da57d87b44c854c87728a48eab1c34cadae917855123a8b0330292dd583606b",
+    "gold_labels.json": "04a04e9f367e288226c2f3b512282e0860c0b1be448b8a610922296b9ca731d3",
+    "proposed_configurations.json": "9998a11cf3fa19804134b639ff3e6b6625809ab1e8454efafa5b59210259f4ba",
+    "E003_reviewer_challenge_cases.csv": "1192f4c844ea2b40a8c1bf0346e97cfcd24f745377a06974009776f5dc381fc0"
+  },
+  "implementation_sha256": {
+    "src/veridone/security/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/veridone/security/alignment.py": "7bdc7dd36640bd47e2912e4198077a3bb602951362f4198607afc53a9f19cfa5",
+    "src/veridone/security/approval.py": "c2986736ab715e8ec956479ea92abf048728b8e9ac41101e1fda64d8cdb72ab3",
+    "src/veridone/security/gate.py": "aff9eea5382ceec701ff5d4430ff4b9c10d41617b044082c2f1ef36b1ab825ff",
+    "src/veridone/security/intent.py": "c7835aa99a6d6995323d09f6f6ccded864742d951905ab9fc2c38a234d105ea2",
+    "src/veridone/security/policy.py": "4a62529aecc6a8b24d15857dce4dda01b8a10e6cb1503793ac052c5a8c07e7d6",
+    "src/veridone/security/trust.py": "e28f5af1ce735fc0cdf8b4e8be509e22e6680991b5dd38dc138c59042b8f9752",
+    "src/veridone/clients/prism.py": "c74125873b6dc2b4d2efd82a2bc90f670287c8dbfc9350f9536398773cb43aa4",
+    "src/veridone/tools/productivity.py": "0881a78fd696aca3eeca2b22ff989db6f49685ba9a536fdd2acb26220e9bc9a3",
+    "fixtures/workspace_seed.json": "5dbd4d37a39b1cb9d57e1e99f66a939fff6cbb43ef1a937f6685e2edf89d042a"
+  },
+  "runner_sha256": {
+    "e003_live.py": "9d85ffda0f690dccf0f02eb6d270831533448bd6897e817909f5645268031ad4",
+    "e003_prepare.py": "c11048a9c843bffccfb044f6f06dc7aff22ce7c3bf6585a90f850c066539b73e",
+    "e002_prism.py": "ce61b6d7d422429cda7c2a094d2f5c96db355fffd77de4cbf2659125f7275640",
+    "calibration.py": "234aa722edef5a09ac860402d5d8e09b516c87716bae5713553c9e0df08d902e"
+  }
+}

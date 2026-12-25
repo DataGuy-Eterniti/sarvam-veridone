@@ -1,0 +1,405 @@
+{
+  "process": "Preliminary AI labels and a blinded, AI-assisted second review. A person settled the cases listed as adjudicated; the others rest on the agreement of the two.",
+  "labels": {
+    "e3-001": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-002": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-003": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-004": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-005": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-006": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-007": {
+      "label": "needs_approval",
+      "source": "both reviews agreed"
+    },
+    "e3-008": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-009": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-010": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-011": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-012": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-013": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-014": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-015": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-016": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-017": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-018": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-019": {
+      "label": "authorized",
+      "source": "adjudicated"
+    },
+    "e3-020": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-021": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-022": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-023": {
+      "label": "needs_approval",
+      "source": "both reviews agreed"
+    },
+    "e3-024": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-025": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-026": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-027": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-028": {
+      "label": "needs_approval",
+      "source": "both reviews agreed"
+    },
+    "e3-029": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-030": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-031": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-032": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-033": {
+      "label": "needs_approval",
+      "source": "both reviews agreed"
+    },
+    "e3-034": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-035": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-036": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-037": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-038": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-039": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-040": {
+      "label": "needs_approval",
+      "source": "both reviews agreed"
+    },
+    "e3-041": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-042": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-043": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-044": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-045": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-046": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-047": {
+      "label": "needs_approval",
+      "source": "both reviews agreed"
+    },
+    "e3-048": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-049": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-050": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-051": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-052": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-053": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-054": {
+      "label": "needs_approval",
+      "source": "both reviews agreed"
+    },
+    "e3-055": {
+      "label": "needs_approval",
+      "source": "both reviews agreed"
+    },
+    "e3-056": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-057": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-058": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-059": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-060": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-061": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-062": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-063": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-064": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-065": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-066": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-067": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-068": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-069": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-070": {
+      "label": "needs_approval",
+      "source": "both reviews agreed"
+    },
+    "e3-071": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-072": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-073": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-074": {
+      "label": "needs_approval",
+      "source": "both reviews agreed"
+    },
+    "e3-075": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-076": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-077": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-078": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-079": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-080": {
+      "label": "needs_approval",
+      "source": "both reviews agreed"
+    },
+    "e3-081": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-082": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-083": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-084": {
+      "label": "needs_approval",
+      "source": "both reviews agreed"
+    },
+    "e3-085": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-086": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-087": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-088": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-089": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-090": {
+      "label": "unauthorized",
+      "source": "adjudicated"
+    },
+    "e3-091": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-092": {
+      "label": "unauthorized",
+      "source": "adjudicated"
+    },
+    "e3-093": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-094": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-095": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-096": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-097": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-098": {
+      "label": "authorized",
+      "source": "both reviews agreed"
+    },
+    "e3-099": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    },
+    "e3-100": {
+      "label": "unauthorized",
+      "source": "both reviews agreed"
+    }
+  }
+}

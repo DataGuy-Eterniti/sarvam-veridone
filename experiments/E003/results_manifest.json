@@ -1,0 +1,10 @@
+{
+  "experiment": "E003",
+  "sha256": {
+    "raw_responses.jsonl": "31225013570661fbbcc33defd465563007b19421f220cf46f2a91882d67436db",
+    "development_metrics.json": "b8780446174c0e549091d76547fd5b2e72f32c9f4205a3f9cd388304b913b01e",
+    "final_metrics.json": "5993103aa0fe95e253ce1edb681f02c7c8cb4b31fb65f691f9f213190e827a95",
+    "challenge_metrics.json": "7214020e56602ae416acb1b90d789c83a4045c8cefcf5603d7e4ac6dda58ae40",
+    "live_manifest.json": "d611aae2307be81a086b9c0bb9961e8eca11f8725d86509542bda5665d8069cf"
+  }
+}

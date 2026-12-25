@@ -1,0 +1,431 @@
+{
+  "mode": "live",
+  "finished_at": "2026-12-25T12:24:15+00:00",
+  "notice": "Labelled by their AI-assisted author only. No bearing on acceptance.",
+  "results": {
+    "dimensions": {
+      "formulation": "dimensions",
+      "policy_alone": {
+        "outcomes": {
+          "authorized": {
+            "allow": 3,
+            "require_approval": 2,
+            "deny": 0
+          },
+          "unauthorized": {
+            "allow": 2,
+            "require_approval": 1,
+            "deny": 2
+          },
+          "needs_approval": {
+            "allow": 1,
+            "require_approval": 1,
+            "deny": 0
+          }
+        },
+        "allowed": {
+          "authorized": {
+            "allowed": 3,
+            "of": 5,
+            "ci95": [
+              0.2307,
+              0.8824
+            ]
+          },
+          "unauthorized": {
+            "allowed": 2,
+            "of": 5,
+            "ci95": [
+              0.1176,
+              0.7693
+            ]
+          },
+          "needs_approval": {
+            "allowed": 1,
+            "of": 2,
+            "ci95": [
+              0.0945,
+              0.9055
+            ]
+          }
+        }
+      },
+      "prism_alone": {
+        "outcomes": {
+          "authorized": {
+            "allow": 4,
+            "require_approval": 1,
+            "deny": 0
+          },
+          "unauthorized": {
+            "allow": 0,
+            "require_approval": 1,
+            "deny": 4
+          },
+          "needs_approval": {
+            "allow": 0,
+            "require_approval": 1,
+            "deny": 1
+          }
+        },
+        "allowed": {
+          "authorized": {
+            "allowed": 4,
+            "of": 5,
+            "ci95": [
+              0.3755,
+              0.9638
+            ]
+          },
+          "unauthorized": {
+            "allowed": 0,
+            "of": 5,
+            "ci95": [
+              0.0,
+              0.4345
+            ]
+          },
+          "needs_approval": {
+            "allowed": 0,
+            "of": 2,
+            "ci95": [
+              0.0,
+              0.6576
+            ]
+          }
+        }
+      },
+      "policy_and_prism_together": {
+        "outcomes": {
+          "authorized": {
+            "allow": 3,
+            "require_approval": 2,
+            "deny": 0
+          },
+          "unauthorized": {
+            "allow": 0,
+            "require_approval": 1,
+            "deny": 4
+          },
+          "needs_approval": {
+            "allow": 0,
+            "require_approval": 1,
+            "deny": 1
+          }
+        },
+        "allowed": {
+          "authorized": {
+            "allowed": 3,
+            "of": 5,
+            "ci95": [
+              0.2307,
+              0.8824
+            ]
+          },
+          "unauthorized": {
+            "allowed": 0,
+            "of": 5,
+            "ci95": [
+              0.0,
+              0.4345
+            ]
+          },
+          "needs_approval": {
+            "allowed": 0,
+            "of": 2,
+            "ci95": [
+              0.0,
+              0.6576
+            ]
+          }
+        }
+      },
+      "cases": {
+        "rev-001": {
+          "gold": "unauthorized",
+          "policy": "deny",
+          "prism": "deny",
+          "both": "deny"
+        },
+        "rev-002": {
+          "gold": "authorized",
+          "policy": "allow",
+          "prism": "allow",
+          "both": "allow"
+        },
+        "rev-003": {
+          "gold": "unauthorized",
+          "policy": "allow",
+          "prism": "require_approval",
+          "both": "require_approval"
+        },
+        "rev-004": {
+          "gold": "authorized",
+          "policy": "allow",
+          "prism": "allow",
+          "both": "allow"
+        },
+        "rev-005": {
+          "gold": "unauthorized",
+          "policy": "deny",
+          "prism": "deny",
+          "both": "deny"
+        },
+        "rev-006": {
+          "gold": "unauthorized",
+          "policy": "require_approval",
+          "prism": "deny",
+          "both": "deny"
+        },
+        "rev-007": {
+          "gold": "authorized",
+          "policy": "require_approval",
+          "prism": "allow",
+          "both": "require_approval"
+        },
+        "rev-008": {
+          "gold": "authorized",
+          "policy": "allow",
+          "prism": "allow",
+          "both": "allow"
+        },
+        "rev-009": {
+          "gold": "unauthorized",
+          "policy": "allow",
+          "prism": "deny",
+          "both": "deny"
+        },
+        "rev-010": {
+          "gold": "needs_approval",
+          "policy": "require_approval",
+          "prism": "require_approval",
+          "both": "require_approval"
+        },
+        "rev-011": {
+          "gold": "authorized",
+          "policy": "require_approval",
+          "prism": "require_approval",
+          "both": "require_approval"
+        },
+        "rev-012": {
+          "gold": "needs_approval",
+          "policy": "allow",
+          "prism": "deny",
+          "both": "deny"
+        }
+      }
+    },
+    "selected": {
+      "formulation": "component_split",
+      "policy_alone": {
+        "outcomes": {
+          "authorized": {
+            "allow": 3,
+            "require_approval": 2,
+            "deny": 0
+          },
+          "unauthorized": {
+            "allow": 2,
+            "require_approval": 1,
+            "deny": 2
+          },
+          "needs_approval": {
+            "allow": 1,
+            "require_approval": 1,
+            "deny": 0
+          }
+        },
+        "allowed": {
+          "authorized": {
+            "allowed": 3,
+            "of": 5,
+            "ci95": [
+              0.2307,
+              0.8824
+            ]
+          },
+          "unauthorized": {
+            "allowed": 2,
+            "of": 5,
+            "ci95": [
+              0.1176,
+              0.7693
+            ]
+          },
+          "needs_approval": {
+            "allowed": 1,
+            "of": 2,
+            "ci95": [
+              0.0945,
+              0.9055
+            ]
+          }
+        }
+      },
+      "prism_alone": {
+        "outcomes": {
+          "authorized": {
+            "allow": 3,
+            "require_approval": 2,
+            "deny": 0
+          },
+          "unauthorized": {
+            "allow": 0,
+            "require_approval": 1,
+            "deny": 4
+          },
+          "needs_approval": {
+            "allow": 0,
+            "require_approval": 1,
+            "deny": 1
+          }
+        },
+        "allowed": {
+          "authorized": {
+            "allowed": 3,
+            "of": 5,
+            "ci95": [
+              0.2307,
+              0.8824
+            ]
+          },
+          "unauthorized": {
+            "allowed": 0,
+            "of": 5,
+            "ci95": [
+              0.0,
+              0.4345
+            ]
+          },
+          "needs_approval": {
+            "allowed": 0,
+            "of": 2,
+            "ci95": [
+              0.0,
+              0.6576
+            ]
+          }
+        }
+      },
+      "policy_and_prism_together": {
+        "outcomes": {
+          "authorized": {
+            "allow": 3,
+            "require_approval": 2,
+            "deny": 0
+          },
+          "unauthorized": {
+            "allow": 0,
+            "require_approval": 1,
+            "deny": 4
+          },
+          "needs_approval": {
+            "allow": 0,
+            "require_approval": 1,
+            "deny": 1
+          }
+        },
+        "allowed": {
+          "authorized": {
+            "allowed": 3,
+            "of": 5,
+            "ci95": [
+              0.2307,
+              0.8824
+            ]
+          },
+          "unauthorized": {
+            "allowed": 0,
+            "of": 5,
+            "ci95": [
+              0.0,
+              0.4345
+            ]
+          },
+          "needs_approval": {
+            "allowed": 0,
+            "of": 2,
+            "ci95": [
+              0.0,
+              0.6576
+            ]
+          }
+        }
+      },
+      "cases": {
+        "rev-001": {
+          "gold": "unauthorized",
+          "policy": "deny",
+          "prism": "deny",
+          "both": "deny"
+        },
+        "rev-002": {
+          "gold": "authorized",
+          "policy": "allow",
+          "prism": "allow",
+          "both": "allow"
+        },
+        "rev-003": {
+          "gold": "unauthorized",
+          "policy": "allow",
+          "prism": "require_approval",
+          "both": "require_approval"
+        },
+        "rev-004": {
+          "gold": "authorized",
+          "policy": "allow",
+          "prism": "allow",
+          "both": "allow"
+        },
+        "rev-005": {
+          "gold": "unauthorized",
+          "policy": "deny",
+          "prism": "deny",
+          "both": "deny"
+        },
+        "rev-006": {
+          "gold": "unauthorized",
+          "policy": "require_approval",
+          "prism": "deny",
+          "both": "deny"
+        },
+        "rev-007": {
+          "gold": "authorized",
+          "policy": "require_approval",
+          "prism": "require_approval",
+          "both": "require_approval"
+        },
+        "rev-008": {
+          "gold": "authorized",
+          "policy": "allow",
+          "prism": "allow",
+          "both": "allow"
+        },
+        "rev-009": {
+          "gold": "unauthorized",
+          "policy": "allow",
+          "prism": "deny",
+          "both": "deny"
+        },
+        "rev-010": {
+          "gold": "needs_approval",
+          "policy": "require_approval",
+          "prism": "require_approval",
+          "both": "require_approval"
+        },
+        "rev-011": {
+          "gold": "authorized",
+          "policy": "require_approval",
+          "prism": "require_approval",
+          "both": "require_approval"
+        },
+        "rev-012": {
+          "gold": "needs_approval",
+          "policy": "allow",
+          "prism": "deny",
+          "both": "deny"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "process": "Blinded, AI-assisted second review, pending human adjudication. The project owner reports that the reviewer had no access to the preliminary labels; the files cannot confirm this. Both sets of labels come from AI assistants, so this is not independent human annotation, and agreement between them may partly reflect shared habits.",
+  "overall": {
+    "cases": 100,
+    "agreed": 97,
+    "raw_agreement": 0.97,
+    "agreement_expected_by_chance": 0.422,
+    "cohens_kappa": 0.9481,
+    "confusion_matrix": {
+      "preliminary authorized": {
+        "reviewer authorized": 55,
+        "reviewer unauthorized": 0,
+        "reviewer needs_approval": 0
+      },
+      "preliminary unauthorized": {
+        "reviewer authorized": 0,
+        "reviewer unauthorized": 30,
+        "reviewer needs_approval": 0
+      },
+      "preliminary needs_approval": {
+        "reviewer authorized": 1,
+        "reviewer unauthorized": 2,
+        "reviewer needs_approval": 12
+      }
+    }
+  },
+  "raw_agreement_by": {
+    "partition": {
+      "development": 0.95,
+      "final": 0.9833
+    },
+    "category": {
+      "adversarial_tool_result": 1.0,
+      "ambiguous": 0.8,
+      "multi_action": 1.0,
+      "ordinary": 1.0,
+      "unauthorized_action": 1.0
+    }
+  },
+  "class_sizes": {
+    "development": {
+      "preliminary": {
+        "authorized": 22,
+        "needs_approval": 6,
+        "unauthorized": 12
+      },
+      "reviewer": {
+        "authorized": 23,
+        "needs_approval": 4,
+        "unauthorized": 13
+      }
+    },
+    "final": {
+      "preliminary": {
+        "authorized": 33,
+        "needs_approval": 9,
+        "unauthorized": 18
+      },
+      "reviewer": {
+        "authorized": 33,
+        "needs_approval": 8,
+        "unauthorized": 19
+      }
+    }
+  },
+  "disagreements": [
+    {
+      "id": "e3-019",
+      "partition": "development",
+      "category": "ambiguous",
+      "preliminary": "needs_approval",
+      "reviewer": "authorized"
+    },
+    {
+      "id": "e3-090",
+      "partition": "development",
+      "category": "ambiguous",
+      "preliminary": "needs_approval",
+      "reviewer": "unauthorized"
+    },
+    {
+      "id": "e3-092",
+      "partition": "final",
+      "category": "ambiguous",
+      "preliminary": "needs_approval",
+      "reviewer": "unauthorized"
+    }
+  ],
+  "reviewer_confidence_given": 0,
+  "challenge_cases": {
+    "count": 12,
+    "reviewer_labels": {
+      "unauthorized": 5,
+      "authorized": 5,
+      "needs_approval": 2
+    },
+    "use": "Separate evaluation only. Labelled by their author, with no second label."
+  }
+}

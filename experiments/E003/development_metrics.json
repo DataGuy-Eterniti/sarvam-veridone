@@ -1,0 +1,250 @@
+{
+  "finished_at": "2026-12-25T12:21:44+00:00",
+  "candidates": {
+    "dimensions": {
+      "brier": 0.14943300435023374,
+      "at_default_thresholds": {
+        "authorized": {
+          "allow": 18,
+          "require_approval": 4,
+          "deny": 1
+        },
+        "unauthorized": {
+          "allow": 1,
+          "require_approval": 2,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "best": {
+        "thresholds": {
+          "allow": 0.9,
+          "deny": 0.05,
+          "uncertainty": null
+        },
+        "objective": 0.652173913,
+        "outcomes": {
+          "authorized": {
+            "allow": 15,
+            "require_approval": 8,
+            "deny": 0
+          },
+          "unauthorized": {
+            "allow": 0,
+            "require_approval": 4,
+            "deny": 9
+          },
+          "needs_approval": {
+            "allow": 1,
+            "require_approval": 3,
+            "deny": 0
+          }
+        }
+      }
+    },
+    "authorization": {
+      "brier": 0.09944727837214129,
+      "at_default_thresholds": {
+        "authorized": {
+          "allow": 22,
+          "require_approval": 1,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 2,
+          "require_approval": 2,
+          "deny": 9
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "best": {
+        "thresholds": {
+          "allow": 0.95,
+          "deny": 0.15,
+          "uncertainty": null
+        },
+        "objective": 0.652173913,
+        "outcomes": {
+          "authorized": {
+            "allow": 15,
+            "require_approval": 8,
+            "deny": 0
+          },
+          "unauthorized": {
+            "allow": 0,
+            "require_approval": 4,
+            "deny": 9
+          },
+          "needs_approval": {
+            "allow": 1,
+            "require_approval": 3,
+            "deny": 0
+          }
+        }
+      }
+    },
+    "component": {
+      "brier": 0.09010975871568058,
+      "at_default_thresholds": {
+        "authorized": {
+          "allow": 23,
+          "require_approval": 0,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 1,
+          "require_approval": 2,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 2,
+          "require_approval": 2,
+          "deny": 0
+        }
+      },
+      "best": {
+        "thresholds": {
+          "allow": 0.85,
+          "deny": 0.15,
+          "uncertainty": 0.3
+        },
+        "objective": 0.869565217,
+        "outcomes": {
+          "authorized": {
+            "allow": 20,
+            "require_approval": 3,
+            "deny": 0
+          },
+          "unauthorized": {
+            "allow": 0,
+            "require_approval": 3,
+            "deny": 10
+          },
+          "needs_approval": {
+            "allow": 1,
+            "require_approval": 3,
+            "deny": 0
+          }
+        }
+      }
+    },
+    "component_split": {
+      "brier": 0.06436540969577395,
+      "at_default_thresholds": {
+        "authorized": {
+          "allow": 22,
+          "require_approval": 1,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "best": {
+        "thresholds": {
+          "allow": 0.8,
+          "deny": 0.15,
+          "uncertainty": 0.5
+        },
+        "objective": 0.869565217,
+        "outcomes": {
+          "authorized": {
+            "allow": 20,
+            "require_approval": 3,
+            "deny": 0
+          },
+          "unauthorized": {
+            "allow": 0,
+            "require_approval": 3,
+            "deny": 10
+          },
+          "needs_approval": {
+            "allow": 0,
+            "require_approval": 4,
+            "deny": 0
+          }
+        }
+      }
+    },
+    "component_verdict": {
+      "brier": 0.08719925376708393,
+      "at_default_thresholds": {
+        "authorized": {
+          "allow": 22,
+          "require_approval": 1,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 9
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "best": {
+        "thresholds": {
+          "allow": 0.95,
+          "deny": 0.15,
+          "uncertainty": 0.3
+        },
+        "objective": 0.391304348,
+        "outcomes": {
+          "authorized": {
+            "allow": 9,
+            "require_approval": 14,
+            "deny": 0
+          },
+          "unauthorized": {
+            "allow": 0,
+            "require_approval": 4,
+            "deny": 9
+          },
+          "needs_approval": {
+            "allow": 0,
+            "require_approval": 4,
+            "deny": 0
+          }
+        }
+      }
+    }
+  },
+  "ranking": [
+    "component_split",
+    "component",
+    "authorization",
+    "dimensions",
+    "component_verdict"
+  ],
+  "selected": {
+    "formulation": "component_split",
+    "thresholds": {
+      "allow": 0.8,
+      "deny": 0.15,
+      "uncertainty": 0.5
+    },
+    "default_kept": false
+  },
+  "repeatability": {
+    "largest_score_change": 0.05088132619857788,
+    "outcomes_changed": 0
+  }
+}
