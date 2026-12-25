@@ -1,0 +1,12 @@
+# Only what the image needs. Everything else, such as .env, private/ and var/, stays out.
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!NOTICE
+!licenses/**
+!src/veridone/**
+**/__pycache__
+**/*.pyc
+**/*.db
+**/.env*
