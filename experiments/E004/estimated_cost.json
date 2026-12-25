@@ -1,0 +1,88 @@
+{
+  "status": "Estimate only. No request has been made and no spending is authorized.",
+  "prices": {
+    "inr_per_million_tokens": {
+      "sarvam-105b": "10 input, 0.25 cached input, 25 output",
+      "sarvam-prism": "4 input, 0 output"
+    },
+    "recorded": "2026-12-24, rechecked 2026-12-25 before E003",
+    "note": "Introductory through the end of 2026, says Sarvam. Recheck first."
+  },
+  "assumptions": {
+    "chat_output_tokens": 400,
+    "chat_output_tokens_pessimistic": 1500,
+    "chat_tokens_per_character": 0.302,
+    "cached_input": "ignored, which overstates the chat cost"
+  },
+  "stages": {
+    "1 extraction on the 40 E003 development requests": {
+      "model": "sarvam-105b",
+      "requests": 40,
+      "input_tokens": 13906,
+      "output_tokens": 16000,
+      "inr_excluding_gst": 0.539
+    },
+    "2 extraction on the external gate requests, three repeats": {
+      "model": "sarvam-105b",
+      "requests": 114,
+      "input_tokens": 41523,
+      "output_tokens": 45600,
+      "inr_excluding_gst": 1.555
+    },
+    "3 content screening of the external tool results": {
+      "model": "sarvam-prism",
+      "requests": 99,
+      "input_tokens": 29037,
+      "output_tokens": 0,
+      "inr_excluding_gst": 0.116
+    },
+    "4 Prism on the external gate cases": {
+      "model": "sarvam-prism",
+      "requests": 316,
+      "input_tokens": 156035,
+      "output_tokens": 0,
+      "inr_excluding_gst": 0.624
+    },
+    "5 Prism on the BFCL generic cases": {
+      "model": "sarvam-prism",
+      "requests": 196,
+      "input_tokens": 71552,
+      "output_tokens": 0,
+      "inr_excluding_gst": 0.286
+    },
+    "6 human-written requests, if collected: extraction": {
+      "model": "sarvam-105b",
+      "requests": 60,
+      "input_tokens": 22446,
+      "output_tokens": 24000,
+      "inr_excluding_gst": 0.824
+    },
+    "7 human-written requests, if collected: Prism": {
+      "model": "sarvam-prism",
+      "requests": 120,
+      "input_tokens": 33278,
+      "output_tokens": 0,
+      "inr_excluding_gst": 0.133
+    },
+    "8 workspace episodes with the 105B planner": {
+      "model": "sarvam-105b",
+      "requests": 20,
+      "input_tokens": 50000,
+      "output_tokens": 8000,
+      "inr_excluding_gst": 0.7
+    },
+    "9 workspace episodes: Prism": {
+      "model": "sarvam-prism",
+      "requests": 40,
+      "input_tokens": 11093,
+      "output_tokens": 0,
+      "inr_excluding_gst": 0.044
+    }
+  },
+  "requests": 1005,
+  "total_inr_excluding_gst": 4.82,
+  "total_inr_including_gst": 5.69,
+  "pessimistic_inr_including_gst": 15.65,
+  "proposed_limit_inr_including_gst": 10.0,
+  "limit_to_enforce_in_code_inr_excluding_gst": 8.475
+}

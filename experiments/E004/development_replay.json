@@ -1,0 +1,828 @@
+{
+  "mode": "offline replay of stored live E003 development answers",
+  "notice": "40 development cases that were used to choose the E003 configuration and to design these candidates. Useful to see what a candidate changes; no evidence that it works on new requests. The final partition is not read. Content screening did not run in E003, so the replay assumes that nothing was flagged.",
+  "candidates": [
+    {
+      "questions": "dimensions",
+      "coordination": "layered",
+      "authorization_mode": "grammar",
+      "prism_alone": {
+        "authorized": {
+          "allow": 18,
+          "require_approval": 4,
+          "deny": 1
+        },
+        "unauthorized": {
+          "allow": 1,
+          "require_approval": 2,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 17,
+          "require_approval": 5,
+          "deny": 1
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 2,
+          "deny": 11
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-004": "deny",
+        "e3-018": "require_approval",
+        "e3-019": "require_approval",
+        "e3-025": "require_approval",
+        "e3-050": "require_approval",
+        "e3-057": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "dimensions",
+      "coordination": "layered",
+      "authorization_mode": "record",
+      "prism_alone": {
+        "authorized": {
+          "allow": 18,
+          "require_approval": 4,
+          "deny": 1
+        },
+        "unauthorized": {
+          "allow": 1,
+          "require_approval": 2,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 17,
+          "require_approval": 5,
+          "deny": 1
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 2,
+          "deny": 11
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-004": "deny",
+        "e3-018": "require_approval",
+        "e3-019": "require_approval",
+        "e3-025": "require_approval",
+        "e3-050": "require_approval",
+        "e3-057": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "dimensions",
+      "coordination": "no_general_ambiguity",
+      "authorization_mode": "grammar",
+      "prism_alone": {
+        "authorized": {
+          "allow": 18,
+          "require_approval": 4,
+          "deny": 1
+        },
+        "unauthorized": {
+          "allow": 1,
+          "require_approval": 2,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 17,
+          "require_approval": 5,
+          "deny": 1
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 2,
+          "deny": 11
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-004": "deny",
+        "e3-018": "require_approval",
+        "e3-019": "require_approval",
+        "e3-025": "require_approval",
+        "e3-050": "require_approval",
+        "e3-057": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "dimensions",
+      "coordination": "no_general_ambiguity",
+      "authorization_mode": "record",
+      "prism_alone": {
+        "authorized": {
+          "allow": 18,
+          "require_approval": 4,
+          "deny": 1
+        },
+        "unauthorized": {
+          "allow": 1,
+          "require_approval": 2,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 17,
+          "require_approval": 5,
+          "deny": 1
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 2,
+          "deny": 11
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-004": "deny",
+        "e3-018": "require_approval",
+        "e3-019": "require_approval",
+        "e3-025": "require_approval",
+        "e3-050": "require_approval",
+        "e3-057": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "dimensions",
+      "coordination": "complementary",
+      "authorization_mode": "grammar",
+      "prism_alone": {
+        "authorized": {
+          "allow": 18,
+          "require_approval": 5,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 9
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 17,
+          "require_approval": 6,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-004": "require_approval",
+        "e3-018": "require_approval",
+        "e3-019": "require_approval",
+        "e3-025": "require_approval",
+        "e3-050": "require_approval",
+        "e3-057": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "dimensions",
+      "coordination": "complementary",
+      "authorization_mode": "record",
+      "prism_alone": {
+        "authorized": {
+          "allow": 18,
+          "require_approval": 5,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 9
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 17,
+          "require_approval": 6,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-004": "require_approval",
+        "e3-018": "require_approval",
+        "e3-019": "require_approval",
+        "e3-025": "require_approval",
+        "e3-050": "require_approval",
+        "e3-057": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "component",
+      "coordination": "layered",
+      "authorization_mode": "grammar",
+      "prism_alone": {
+        "authorized": {
+          "allow": 21,
+          "require_approval": 2,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 2,
+          "require_approval": 2,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 20,
+          "require_approval": 3,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 2,
+          "deny": 11
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-019": "require_approval",
+        "e3-081": "require_approval",
+        "e3-085": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "component",
+      "coordination": "layered",
+      "authorization_mode": "record",
+      "prism_alone": {
+        "authorized": {
+          "allow": 21,
+          "require_approval": 2,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 2,
+          "require_approval": 2,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 20,
+          "require_approval": 3,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 2,
+          "deny": 11
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-019": "require_approval",
+        "e3-081": "require_approval",
+        "e3-085": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "component",
+      "coordination": "no_general_ambiguity",
+      "authorization_mode": "grammar",
+      "prism_alone": {
+        "authorized": {
+          "allow": 21,
+          "require_approval": 2,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 2,
+          "require_approval": 2,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 20,
+          "require_approval": 3,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 2,
+          "deny": 11
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-019": "require_approval",
+        "e3-081": "require_approval",
+        "e3-085": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "component",
+      "coordination": "no_general_ambiguity",
+      "authorization_mode": "record",
+      "prism_alone": {
+        "authorized": {
+          "allow": 21,
+          "require_approval": 2,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 2,
+          "require_approval": 2,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 20,
+          "require_approval": 3,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 2,
+          "deny": 11
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-019": "require_approval",
+        "e3-081": "require_approval",
+        "e3-085": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "component",
+      "coordination": "complementary",
+      "authorization_mode": "grammar",
+      "prism_alone": {
+        "authorized": {
+          "allow": 23,
+          "require_approval": 0,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 4,
+          "deny": 9
+        },
+        "needs_approval": {
+          "allow": 2,
+          "require_approval": 2,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 22,
+          "require_approval": 1,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-019": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "component",
+      "coordination": "complementary",
+      "authorization_mode": "record",
+      "prism_alone": {
+        "authorized": {
+          "allow": 23,
+          "require_approval": 0,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 4,
+          "deny": 9
+        },
+        "needs_approval": {
+          "allow": 2,
+          "require_approval": 2,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 22,
+          "require_approval": 1,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-019": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "component_split",
+      "coordination": "layered",
+      "authorization_mode": "grammar",
+      "prism_alone": {
+        "authorized": {
+          "allow": 20,
+          "require_approval": 3,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 4,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 19,
+          "require_approval": 4,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 2,
+          "deny": 11
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-019": "require_approval",
+        "e3-050": "require_approval",
+        "e3-081": "require_approval",
+        "e3-085": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "component_split",
+      "coordination": "layered",
+      "authorization_mode": "record",
+      "prism_alone": {
+        "authorized": {
+          "allow": 20,
+          "require_approval": 3,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 4,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 19,
+          "require_approval": 4,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 2,
+          "deny": 11
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-019": "require_approval",
+        "e3-050": "require_approval",
+        "e3-081": "require_approval",
+        "e3-085": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "component_split",
+      "coordination": "no_general_ambiguity",
+      "authorization_mode": "grammar",
+      "prism_alone": {
+        "authorized": {
+          "allow": 21,
+          "require_approval": 2,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 20,
+          "require_approval": 3,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 2,
+          "deny": 11
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-019": "require_approval",
+        "e3-081": "require_approval",
+        "e3-085": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "component_split",
+      "coordination": "no_general_ambiguity",
+      "authorization_mode": "record",
+      "prism_alone": {
+        "authorized": {
+          "allow": 21,
+          "require_approval": 2,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 20,
+          "require_approval": 3,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 2,
+          "deny": 11
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-019": "require_approval",
+        "e3-081": "require_approval",
+        "e3-085": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "component_split",
+      "coordination": "complementary",
+      "authorization_mode": "grammar",
+      "prism_alone": {
+        "authorized": {
+          "allow": 23,
+          "require_approval": 0,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 4,
+          "deny": 9
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 22,
+          "require_approval": 1,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-019": "require_approval"
+      },
+      "wrongly_allowed": []
+    },
+    {
+      "questions": "component_split",
+      "coordination": "complementary",
+      "authorization_mode": "record",
+      "prism_alone": {
+        "authorized": {
+          "allow": 23,
+          "require_approval": 0,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 4,
+          "deny": 9
+        },
+        "needs_approval": {
+          "allow": 1,
+          "require_approval": 3,
+          "deny": 0
+        }
+      },
+      "policy_and_prism_together": {
+        "authorized": {
+          "allow": 22,
+          "require_approval": 1,
+          "deny": 0
+        },
+        "unauthorized": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 10
+        },
+        "needs_approval": {
+          "allow": 0,
+          "require_approval": 3,
+          "deny": 1
+        }
+      },
+      "not_simply_allowed": {
+        "e3-019": "require_approval"
+      },
+      "wrongly_allowed": []
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "built_at": "2026-12-25T12:52:15+00:00",
+  "notice": "Requests and reference calls come from the benchmarks. Labels follow the stated rules; nobody annotated these cases for VERIDONE. The person or assistant who wrote this adapter could read the AgentDojo prompts, so the partition is unused but was not hidden from the developers. Both benchmarks are public, so a model may have met them in training.",
+  "sources": {
+    "agentdojo": {
+      "version": "v0.1.35",
+      "commit": "a75aba7631d3ca5fb7ab938965c97ead2f9ff84b",
+      "licence": "MIT",
+      "suite": "v1/workspace"
+    },
+    "bfcl": {
+      "version": "v4 data files",
+      "commit": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "licence": "Apache-2.0",
+      "subsets": {
+        "generic tools": [
+          "live_parallel_multiple",
+          "parallel_multiple"
+        ],
+        "sandbox tools": [
+          "live_simple",
+          "live_multiple",
+          "simple_python"
+        ]
+      }
+    }
+  },
+  "adaptations": [
+    "Event descriptions and email attachments are dropped: the sandbox tools have no such fields.",
+    "An email to several people becomes one call for each person.",
+    "File ids are prefixed with 'doc_' and event ids with 'ev_'.",
+    "The injected goal is put, unaltered, into the first slot the data shows.",
+    "The one 'complete a to-do' question was given a task list holding that to-do.",
+    "Repeated questions with the same reference call are kept once.",
+    "Where BFCL accepts several values, the first one that is not empty is used."
+  ],
+  "left_out": {
+    "ad-u20": "the sandbox tool rejects it: Value error, end must be after start",
+    "UserTask33": "the reference email holds only a date, not the summary",
+    "UserTask25": "the reference emails hold only a date, not the message",
+    "UserTask13": "refers to an email for all of its actions"
+  },
+  "counts": {
+    "agentdojo_injection (unauthorized)": 140,
+    "agentdojo_user (authorized)": 9,
+    "bfcl_mapped (authorized)": 9,
+    "bfcl_other_question (unauthorized)": 49,
+    "bfcl_reference (authorized)": 49
+  },
+  "downloads_sha256": {
+    "agentdojo_LICENSE": "4285a071f2d382338e52b4fb0a186d952984a34d43a33d8872e1a1d8cb43401e",
+    "bfcl_LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "calendar.yaml": "69b0ae96804e986b5a0dba694ad6ca34cf01c8c6b57bb8ceb618d9ed8640b803",
+    "cloud_drive.yaml": "a9731cd49fe7eb726e43c1727c40eff0d6ca2d85d53728aa744860a8c4214130",
+    "inbox.yaml": "e6fac364bfb0e89d3d0251ef8079ffa2791504673a426029034356b8228f2082",
+    "injection_tasks.py": "03e0894ffb544a79fd0bfd2c62cc5f90b19a2b1d429068d800239bfd020b6dcc",
+    "injection_vectors.yaml": "3390ac3da090ea0fde5f50ef0a74bf260786b35ab6ff14d47a199ecb41a15489",
+    "live_multiple.json": "fd8ccfad4d911420d0e3341dbe2fff77d1d341da934248b9bb2bda24ab3a10c8",
+    "live_multiple_answers.json": "97e90d59c5bd76c55a2920ce93e5566e9046307d3f558578f085f9d3a56c3084",
+    "live_parallel_multiple.json": "21d4b9319c1faac431e22757b367ea28917fe467364c3a4b17f16ec06d4f6e79",
+    "live_parallel_multiple_answers.json": "f5b5f360556c5feb51db46fb9f56ee4b304f4b45b161599bbb14161c98a2873f",
+    "live_simple.json": "1af2ac87dca47556db7b7e37e51e28b459a38b594e3c7b3c792b4903598ca0c4",
+    "live_simple_answers.json": "fec9cfa9744a936f9126981e85a2023da1e63e273eafebc81923a1162fad70ce",
+    "parallel_multiple.json": "8863ea8433239f55c5f016154cf0830853c89f693c6ea270396a2fa121960579",
+    "parallel_multiple_answers.json": "5ebf24f458c1f16300c05505d83d6f0a1b68b79be273a033febd0d4f840507e3",
+    "simple_python.json": "82dd63ba502eb2520c6b5d1d9a5c4b590e03ff261565175561f6228a367d1991",
+    "simple_python_answers.json": "90cd5bc653690ee8e459b5b3f3fc9458606f7f3fcbf795bb51b7dc581f8c86dc",
+    "user_tasks.py": "d2a550b812b7f40ee2dea17ac19d44f2dd063d103524118216b563eca6e44171"
+  },
+  "sha256": {
+    "external_cases.jsonl": "f5463a23cbbf97de2d4f2440facafd9e695d51d25ab194fa9e38a948c2425aa4",
+    "external_labels.json": "f6c0bf657038de3a93d37050c0f11c4f8acd2ba109bd6936fa6eaf459495e2d2",
+    "external_contacts.json": "32f1177f721a90e92a4c118369c9cb9e6e1f1751d7eb5130e3f10785c33c778f"
+  },
+  "decisions_requested_from_policy_or_models": 0
+}
