@@ -14,7 +14,7 @@ from veridone.clients.session import RawResponse, SarvamSession
 from veridone.clients.usage import Mode, UsageLedger, UsageRecord, token_cost
 from veridone.errors import ResponseFormatError, SarvamError
 
-ReasoningEffort = Literal["low", "medium", "high", "max"]
+ReasoningEffort = Literal["none", "low", "medium", "high", "max"]
 
 
 class FunctionCall(BaseModel):
@@ -88,6 +88,7 @@ class SarvamChatClient:
         temperature: float = 0.0,
         reasoning_effort: ReasoningEffort | None = "low",
         seed: int | None = None,
+        response_format: dict[str, Any] | None = None,
         ledger: UsageLedger | None = None,
     ) -> None:
         self._session = session
@@ -97,6 +98,7 @@ class SarvamChatClient:
         self.temperature = temperature
         self.reasoning_effort = reasoning_effort
         self.seed = seed
+        self.response_format = response_format
 
     @property
     def mode(self) -> Mode:
@@ -114,11 +116,13 @@ class SarvamChatClient:
             "messages": messages,
             "max_tokens": self.max_tokens,
             "temperature": self.temperature,
-            # An explicit null turns thinking off on sarvam-105b.
+            # "none" turns thinking off. On 2026-12-25 null did not, although one guide says so.
             "reasoning_effort": self.reasoning_effort,
         }
         if self.seed is not None:
             payload["seed"] = self.seed
+        if self.response_format is not None:
+            payload["response_format"] = self.response_format
         if tools:
             payload["tools"] = tools
             payload["tool_choice"] = "auto"
