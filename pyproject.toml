@@ -17,6 +17,8 @@ dependencies = [
   "pydantic-settings>=2.6",
   "httpx>=0.27",
   "uvicorn>=0.32",
+  "python-multipart>=0.0.20",
+  "tzdata>=2025.1",
 ]
 
 [project.optional-dependencies]
@@ -31,6 +33,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "veridone.api" = ["static/*"]
+"veridone.web" = ["static/**/*", "samples/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

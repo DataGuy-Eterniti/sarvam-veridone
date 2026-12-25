@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Hand over a notice. VERIDONE does the safe parts, asks when something is missing, and refuses what you never asked for.">
+<title>VERIDONE: hand over the notice</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" id="home" href="/">VERIDONE</a>
+  <span class="badge" id="mode" hidden></span>
+  <button class="lang" id="lang" type="button" lang="hi">हिन्दी</button>
+</header>
+<noscript><p class="noscript">VERIDONE needs JavaScript to read a notice. Please switch it on and reload.</p></noscript>
+
+<main class="start" id="start">
+  <h1 id="title" tabindex="-1" data-t="title">Hand over the notice. Get on with your day.</h1>
+  <p class="lead" data-t="lead">VERIDONE does the safe parts, asks when something is missing, and refuses what you never asked for.</p>
+  <div class="row">
+    <button class="go" id="sample" type="button" data-t="sample_school">Try a school notice</button>
+    <button class="quiet" id="own" type="button" aria-expanded="false" aria-controls="panel" data-t="own">Use my own photo or PDF</button>
+  </div>
+  <p class="more" id="more" hidden></p>
+  <p class="more" id="offline" hidden data-t="offline_note">Only the samples work right now, because Sarvam is not connected. Your own notice can’t be read yet.</p>
+  <div class="alert" id="alert" role="alert"></div>
+
+  <form id="form" novalidate>
+    <div id="panel" class="panel" hidden>
+      <div id="filebox">
+        <h2 data-t="your_notice">Your notice</h2>
+        <div class="row" id="pickers">
+          <button class="quiet" type="button" id="choose" data-t="choose">Choose a photo or PDF</button>
+          <button class="quiet" type="button" id="shoot" data-t="shoot">Take a photo</button>
+        </div>
+        <input type="file" id="file" hidden accept="application/pdf,image/png,image/jpeg">
+        <input type="file" id="camera" hidden accept="image/*" capture="environment">
+        <p class="hint" id="limits" data-t="limits">PDF, PNG or JPEG. Up to 5 MB and 3 pages.</p>
+        <p class="picked" id="picked" hidden><span id="fname"></span> <button class="link" type="button" id="drop" data-t="remove">Remove</button></p>
+      </div>
+      <div class="field" id="textbox">
+        <label for="text" data-t="paste">Or paste the words of the notice</label>
+        <textarea id="text" rows="4"></textarea>
+        <p class="hint" id="count" hidden></p>
+      </div>
+      <div class="field">
+        <label for="request" data-t="request">Anything I should know? You can leave this empty.</label>
+        <input type="text" id="request" maxlength="300" autocomplete="off" data-ph="request_ph" placeholder="For example: don’t reply">
+        <div id="mic"></div>
+      </div>
+      <div class="field" id="tongue">
+        <label for="language" data-t="language">Speak and listen in</label>
+        <select id="language"></select>
+      </div>
+      <p class="hint" data-t="privacy">Your photo, words or recording go to Sarvam, the AI service that reads them. We delete our copy and the results after 24 hours. Sarvam keeps a photo or PDF for up to 8 days.</p>
+    </div>
+
+    <section class="rules" aria-labelledby="r">
+      <h2 id="r" data-t="rules">When I say “handle this”, you may:</h2>
+      <ul>
+        <li><label><input type="checkbox" name="rule" value="calendar" checked> <span data-t="rule_calendar">Make calendar entries</span></label></li>
+        <li><label><input type="checkbox" name="rule" value="reminder" checked> <span data-t="rule_reminder">Make reminders</span></label></li>
+        <li><label><input type="checkbox" name="rule" value="draft" checked> <span data-t="rule_draft">Write replies for me to send</span></label></li>
+      </ul>
+      <p class="never" data-t="never">It never pays, sends, opens links or shares ID papers. Those can’t be switched on.</p>
+    </section>
+    <div class="submit" id="submit" hidden>
+      <button class="go" id="handle" type="submit" data-t="handle">Handle this</button>
+      <span class="hint" id="left"></span>
+    </div>
+  </form>
+</main>
+
+<main class="work" id="work" hidden>
+  <div class="sum">
+    <div aria-live="polite"><h1 id="headline" tabindex="-1"></h1><p id="sub"></p></div>
+    <div class="row tools">
+      <button class="quiet" id="listen" type="button" hidden></button>
+      <button class="quiet" id="peek" type="button" aria-controls="notice" hidden></button>
+      <button class="quiet" id="again" type="button" data-t="another">Another notice</button>
+      <span class="hint" id="spoken" role="status"></span>
+    </div>
+  </div>
+  <article class="notice" id="notice" aria-label="The notice" data-label="the_notice"></article>
+  <div class="results"><div class="alert" id="trouble" role="alert"></div><div id="groups"></div><p class="hint" id="kept" hidden data-t="kept">We delete these results and files after 24 hours.</p></div>
+</main>
+</body>
+</html>
