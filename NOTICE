@@ -1,0 +1,16 @@
+VERIDONE
+Copyright 2026 Adeniji Elijah Adetomiwa
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+This repository includes adapted benchmark data from other projects. The data keeps its own licence:
+
+* AgentDojo v0.1.35, https://github.com/ethz-spylab/agentdojo
+  Copyright (c) 2024 Edoardo Debenedetti, Jie Zhang, Mislav Balunovic, Luca Beurer-Kellner,
+  Marc Fischer, and Florian Tramèr. MIT License, see licenses/AgentDojo-MIT.txt.
+
+* Berkeley Function Calling Leaderboard, https://github.com/ShishirPatil/gorilla
+  Apache License, Version 2.0, see licenses/BFCL-Apache-2.0.txt.
+
+Both are in experiments/E004/external_*. The changes made to them are listed under "adaptations"
+in experiments/E004/external_manifest.json. No code from either project is included.

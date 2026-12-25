@@ -1,0 +1,5 @@
+# The same bytes on every system: experiment locks compare hashes of code and data.
+* text=auto eol=lf
+# Frozen evidence is checked by hash too, so Git must not touch it at all.
+experiments/** -text
+*.pdf binary

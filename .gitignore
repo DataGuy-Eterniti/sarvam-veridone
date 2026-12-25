@@ -1,0 +1,27 @@
+
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+private/
+*.pem
+*.key
+
+# Local runtime state
+var/
+*.db
+*.db-wal
+*.db-shm
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+experiments/mock/*
+experiments/live/*
+!experiments/**/.gitkeep
