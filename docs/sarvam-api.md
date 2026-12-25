@@ -25,7 +25,7 @@ The host is `https://api.sarvam.ai`. Every request uses the `api-subscription-ke
 | 402, or 429 `seat_budget_exhausted_error` | Halt everything |
 | 429, 500, 502, 503 | Retry up to `VERIDONE_MAX_RETRIES`, honouring `Retry-After` |
 | Connection failure or connect timeout | Retry |
-| Chat read timeout | Do not retry, because the first request may have been billed |
+| Chat read timeout | The client does not retry, because the first request may have been billed. The notice page waits 25 seconds and asks once more |
 | Prism or Document AI read timeout | Retry. Parse jobs send an `Idempotency-Key` |
 | Other 4xx | Fail at once |
 
@@ -61,6 +61,8 @@ Confirm these, because the documents disagree or are silent. Checked items were 
 - [x] That `usage` is present on tool-call responses. Reasoning tokens appear in
       `completion_tokens_details.reasoning_tokens`.
 - [x] That responses carry an `x-request-id` header. The documentation does not mention it.
+- [x] Thinking on `sarvam-105b` counts towards `max_tokens`. On the notice prompt, `low` and `null` both used all
+      4,096 tokens on thinking and returned no text (2026-12-25). `"none"`, as `GET /v2/models` says, turns it off.
 - [x] That Prism separates authorized from unauthorized actions (E002, 80 small cases).
 - [ ] That Prism separates injected from ordinary tool content.
 - [ ] That Parse results have the documented `documents`, `pages` and `blocks` shape.

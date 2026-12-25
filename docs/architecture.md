@@ -1,5 +1,47 @@
 # Architecture
 
+## Notice page
+
+```text
+ photo or PDF --> Document AI --+
+ pasted text -------------------+--> title and lines
+                                          |
+                          105B proposes actions, each quoting its line
+                                          |
+                          Prism scores the quoted lines: does it steer an assistant?
+                                                         is the event cancelled or changed?
+                                          |
+                          house rules (plain code): do, ask or refuse
+                                          |
+                          write the file or draft --> read it back --> receipt
+```
+
+| Path under `src/veridone` | Responsibility |
+| --- | --- |
+| `notice/engine.py` | The steps above, answers and undo |
+| `notice/proposals.py`, `reading.py` | Asks 105B and checks its reply; splits the notice into lines |
+| `notice/calendar_file.py`, `wording.py` | Calendar files; words shown in English and Hindi |
+| `security/house_rules.py` | The decision. Paying, sharing ID papers and opening links can never be allowed |
+| `web/app.py`, `requests.py`, `files.py` | Routes, and checks on everything a visitor sends |
+| `web/store.py`, `sessions.py`, `settings.py` | Runs, visitors, limits and spending |
+| `web/samples.py`, `samples/` | Replays a 105B reply and Prism scores, recorded live, through the same engine |
+| `web/static/` | The page |
+
+- Without a Prism score an action is never done on its own. Prism cannot turn an "ask" into a "do".
+- A line that seems to ask for something but got no action is listed as not handled.
+- Each run belongs to one browser session. Anyone else gets "not found".
+- The most a request can cost is held against the limits before it is sent.
+
+- 105B runs with thinking off (`reasoning_effort: "none"`) and a strict JSON schema. If it does not answer within 25
+  seconds, or the reply is unusable, it is asked once more.
+- The plain rules do not rely on Prism alone. In a live check Prism gave one planted order a low score, and the rules
+  stopped it.
+
+105B and Prism have run live in this flow with pasted text. Document AI has not. The rest of this page describes the earlier
+[offline workspace](workspace.md) and the parts both share.
+
+## Workspace flow
+
 ```text
  user instruction (trusted)
         |

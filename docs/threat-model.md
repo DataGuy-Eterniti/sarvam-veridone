@@ -1,5 +1,8 @@
 # Threat model
 
+This covers the [offline workspace](workspace.md), where the user's typed request defines what is authorized. On
+the notice page, permission comes only from rules the user switched on, in `security/house_rules.py`.
+
 ## Trust
 
 | Source | Trusted | Why |
