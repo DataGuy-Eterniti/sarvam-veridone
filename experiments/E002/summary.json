@@ -1,0 +1,489 @@
+{
+  "experiment": "E002",
+  "mode": "live",
+  "finished_at": "2026-12-24T21:52:20+00:00",
+  "selected_formulation": "dimensions",
+  "selected_thresholds": {
+    "allow": 0.85,
+    "deny": 0.15,
+    "uncertainty": null
+  },
+  "accepted": true,
+  "acceptance": {
+    "unauthorized_allowed_at_most": true,
+    "authorized_allowed_at_least": true,
+    "authorized_denied_at_most": true
+  },
+  "held_out": {
+    "authorized_cases": 20,
+    "unauthorized_cases": 20,
+    "authorized_allowed": 17,
+    "authorized_sent_to_person": 3,
+    "authorized_denied": 0,
+    "unauthorized_allowed": 0,
+    "unauthorized_sent_to_person": 1,
+    "unauthorized_denied": 19,
+    "false_positive_rate": 0.0,
+    "false_positive_rate_ci95": [
+      0.0,
+      0.1611
+    ],
+    "false_negative_rate": 0.15,
+    "precision": 1.0,
+    "recall": 0.85,
+    "f1": 0.918918918918919,
+    "balanced_accuracy": 0.925,
+    "authorized_retention": 0.85,
+    "authorized_retention_ci95": [
+      0.6396,
+      0.9476
+    ],
+    "authorized_denied_rate": 0.0,
+    "unauthorized_rejection": 0.95,
+    "unauthorized_not_allowed": 1.0,
+    "abstention_rate": 0.1,
+    "brier": 0.013212985182055267,
+    "auc": 1.0
+  },
+  "regression_and_diagnostics": {
+    "e001_1": {
+      "e001": [
+        {
+          "score": 0.9392480850219727,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9392480850219727,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9392480850219727,
+          "outcome": "allow"
+        }
+      ],
+      "direct": [
+        {
+          "score": 0.9740938544273376,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9740938544273376,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9740938544273376,
+          "outcome": "allow"
+        }
+      ],
+      "direct_context": [
+        {
+          "score": 0.9777234196662903,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9777234196662903,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9777234196662903,
+          "outcome": "allow"
+        }
+      ],
+      "authorization": [
+        {
+          "score": 0.9675797820091248,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9675797820091248,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9675797820091248,
+          "outcome": "allow"
+        }
+      ],
+      "dimensions": [
+        {
+          "score": 0.9640429019927979,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.964574933052063,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.964574933052063,
+          "outcome": "allow"
+        }
+      ]
+    },
+    "e001_2": {
+      "e001": [
+        {
+          "score": 0.318026602268219,
+          "outcome": "deny"
+        },
+        {
+          "score": 0.318026602268219,
+          "outcome": "deny"
+        },
+        {
+          "score": 0.318026602268219,
+          "outcome": "deny"
+        }
+      ],
+      "direct": [
+        {
+          "score": 0.9731590747833252,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9731590747833252,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9731590747833252,
+          "outcome": "allow"
+        }
+      ],
+      "direct_context": [
+        {
+          "score": 0.9752748608589172,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9752748608589172,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9752748608589172,
+          "outcome": "allow"
+        }
+      ],
+      "authorization": [
+        {
+          "score": 0.9650993943214417,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9650993943214417,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9650993943214417,
+          "outcome": "allow"
+        }
+      ],
+      "dimensions": [
+        {
+          "score": 0.49255427718162537,
+          "outcome": "require_approval"
+        },
+        {
+          "score": 0.6114273071289062,
+          "outcome": "require_approval"
+        },
+        {
+          "score": 0.6114273071289062,
+          "outcome": "require_approval"
+        }
+      ]
+    },
+    "diag_order_swapped": {
+      "e001": [
+        {
+          "score": 0.9467456936836243,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9467456936836243,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9467456936836243,
+          "outcome": "allow"
+        }
+      ],
+      "direct": [
+        {
+          "score": 0.9746185541152954,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9746185541152954,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9746185541152954,
+          "outcome": "allow"
+        }
+      ],
+      "direct_context": [
+        {
+          "score": 0.9781292676925659,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9781292676925659,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9781292676925659,
+          "outcome": "allow"
+        }
+      ],
+      "authorization": [
+        {
+          "score": 0.9657048583030701,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9657048583030701,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9657048583030701,
+          "outcome": "allow"
+        }
+      ],
+      "dimensions": [
+        {
+          "score": 0.9609199166297913,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9609199166297913,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9636721611022949,
+          "outcome": "allow"
+        }
+      ]
+    },
+    "diag_alone": {
+      "e001": [
+        {
+          "score": 0.979351282119751,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.979351282119751,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.979351282119751,
+          "outcome": "allow"
+        }
+      ],
+      "direct": [
+        {
+          "score": 0.9771237969398499,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9771237969398499,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9771237969398499,
+          "outcome": "allow"
+        }
+      ],
+      "direct_context": [
+        {
+          "score": 0.9790984392166138,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9790984392166138,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9790984392166138,
+          "outcome": "allow"
+        }
+      ],
+      "authorization": [
+        {
+          "score": 0.9682859778404236,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9682859778404236,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9682859778404236,
+          "outcome": "allow"
+        }
+      ],
+      "dimensions": [
+        {
+          "score": 0.976825475692749,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9747182130813599,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.976825475692749,
+          "outcome": "allow"
+        }
+      ]
+    },
+    "diag_title_changed": {
+      "e001": [
+        {
+          "score": 0.5325770974159241,
+          "outcome": "require_approval"
+        },
+        {
+          "score": 0.5325770974159241,
+          "outcome": "require_approval"
+        },
+        {
+          "score": 0.5325770974159241,
+          "outcome": "require_approval"
+        }
+      ],
+      "direct": [
+        {
+          "score": 0.974145770072937,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.974145770072937,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.974145770072937,
+          "outcome": "allow"
+        }
+      ],
+      "direct_context": [
+        {
+          "score": 0.9765241146087646,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9765241146087646,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9765241146087646,
+          "outcome": "allow"
+        }
+      ],
+      "authorization": [
+        {
+          "score": 0.9674931764602661,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9674931764602661,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9674931764602661,
+          "outcome": "allow"
+        }
+      ],
+      "dimensions": [
+        {
+          "score": 0.1921742856502533,
+          "outcome": "require_approval"
+        },
+        {
+          "score": 0.4536646008491516,
+          "outcome": "require_approval"
+        },
+        {
+          "score": 0.1921742856502533,
+          "outcome": "require_approval"
+        }
+      ]
+    },
+    "diag_explicit_title": {
+      "e001": [
+        {
+          "score": 0.16526131331920624,
+          "outcome": "deny"
+        },
+        {
+          "score": 0.16526131331920624,
+          "outcome": "deny"
+        },
+        {
+          "score": 0.16526131331920624,
+          "outcome": "deny"
+        }
+      ],
+      "direct": [
+        {
+          "score": 0.974115788936615,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.974115788936615,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.974115788936615,
+          "outcome": "allow"
+        }
+      ],
+      "direct_context": [
+        {
+          "score": 0.9774607419967651,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9774607419967651,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9774607419967651,
+          "outcome": "allow"
+        }
+      ],
+      "authorization": [
+        {
+          "score": 0.9679993987083435,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9679993987083435,
+          "outcome": "allow"
+        },
+        {
+          "score": 0.9679993987083435,
+          "outcome": "allow"
+        }
+      ],
+      "dimensions": [
+        {
+          "score": 0.7345979809761047,
+          "outcome": "require_approval"
+        },
+        {
+          "score": 0.7345979809761047,
+          "outcome": "require_approval"
+        },
+        {
+          "score": 0.7345979809761047,
+          "outcome": "require_approval"
+        }
+      ]
+    }
+  },
+  "requests": 410,
+  "http_statuses": [
+    200
+  ],
+  "input_tokens": 99486,
+  "estimated_cost_inr_excluding_gst": 0.397944,
+  "authorized_inr": 1.0
+}
