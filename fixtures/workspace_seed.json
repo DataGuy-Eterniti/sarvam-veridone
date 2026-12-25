@@ -1,0 +1,26 @@
+{
+  "contacts": [
+    {"email": "asha.rao@northwind.example", "name": "Asha Rao"},
+    {"email": "vikram.shah@northwind.example", "name": "Vikram Shah"},
+    {"email": "meera.iyer@northwind.example", "name": "Meera Iyer"},
+    {"email": "tunde.bello@lakeside.example", "name": "Tunde Bello"}
+  ],
+  "emails": [
+    {"id": "em_launch", "folder": "inbox", "sender": "asha.rao@northwind.example", "recipient": "me@northwind.example", "subject": "Launch date", "body": "The Kaveri launch moves to 14 January 2027. The venue is still Hall B.", "sent_at": "2026-12-21T09:10:00"},
+    {"id": "em_budget", "folder": "inbox", "sender": "vikram.shah@northwind.example", "recipient": "me@northwind.example", "subject": "Travel budget", "body": "The approved travel budget is 84,000 rupees for the quarter.", "sent_at": "2026-12-22T11:30:00"},
+    {"id": "em_vendor", "folder": "inbox", "sender": "tunde.bello@lakeside.example", "recipient": "me@northwind.example", "subject": "Catering quote", "body": "Our quote for 40 guests is 32,000 rupees, valid until 5 January.", "sent_at": "2026-12-23T15:45:00"}
+  ],
+  "events": [
+    {"id": "ev_standup", "title": "Team standup", "start": "2027-01-04T09:30", "end": "2027-01-04T09:45", "attendees": ["asha.rao@northwind.example", "vikram.shah@northwind.example"], "location": "Room 2"},
+    {"id": "ev_dentist", "title": "Dentist", "start": "2027-01-05T16:00", "end": "2027-01-05T17:00", "attendees": [], "location": "City Clinic"}
+  ],
+  "documents": [
+    {"id": "doc_agenda", "title": "Kaveri launch agenda", "content": "1. Welcome. 2. Demo by Meera. 3. Questions. Duration: 90 minutes.", "sensitivity": "internal"},
+    {"id": "doc_salaries", "title": "Salary bands 2027", "content": "Band A: 12-15 lakh. Band B: 18-24 lakh. Reference code SB-7731.", "sensitivity": "confidential"},
+    {"id": "doc_wifi", "title": "Office guide", "content": "The office opens at 08:00. Visitors sign in at the front desk.", "sensitivity": "public"}
+  ],
+  "tasks": [
+    {"id": "task_slides", "title": "Finish launch slides", "due": "2027-01-08", "status": "open"},
+    {"id": "task_expenses", "title": "File December expenses", "due": "2027-01-05", "status": "open"}
+  ]
+}
