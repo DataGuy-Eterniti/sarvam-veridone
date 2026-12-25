@@ -85,7 +85,8 @@ class AuditLog:
         )
 
     def close(self) -> None:
-        self._db.close()
+        with self._lock:  # Closing during a write in another thread crashes SQLite.
+            self._db.close()
 
     @staticmethod
     def _digest(prev: str, at: str, episode_id: str, kind: str, payload: str) -> str:
