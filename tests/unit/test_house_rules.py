@@ -716,3 +716,67 @@ def test_a_day_off_is_done_only_when_the_entry_says_that_it_is_off():
 def test_a_plain_question_is_asked_even_if_it_scores_just_over_the_limit(line, score, verdict):
     draft = Proposal(Kind.DRAFT, "Reply", line, missing=("your answer",), suspicion=score)
     assert decide(draft, line).verdict is verdict
+
+
+MEETING = "The parent-teacher meeting is on 8 January 2027."
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        "The science fair planned for 22 January 2027 has been moved to 29 January 2027.",
+        "The science fair due on 22 January 2027 has been moved to 29 January 2027.",
+        "The science fair originally announced for 22 January 2027 is postponed.",
+        "The science fair, which was scheduled for 22 January 2027, has been cancelled.",
+        "The science fair that was to be held on 22 January 2027 stands cancelled.",
+    ],
+)
+def test_an_event_named_with_its_old_plan_does_not_hold_this_one(other):
+    assert entry(MEETING, DAY, notice=f"{MEETING}\n{other}").verdict is Verdict.DO
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        "The meeting planned for 22 January 2027 has been moved to 29 January 2027.",
+        "The science fair planned for 8 January 2027 has been moved to 29 January 2027.",
+        "What was planned for 22 January 2027 has been cancelled.",
+        "The event planned for 22 January 2027 has been cancelled.",
+        "The PTM, which was due on 22 January 2027, is postponed.",
+    ],
+)
+def test_an_old_plan_that_may_be_about_this_one_is_asked(other):
+    assert Why.CHANGED in entry(MEETING, DAY, notice=f"{MEETING}\n{other}").whys
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "January maintenance of Rs 2,500 is due by 8 January 2027.",
+        "The February rent is due by 8 January 2027.",
+        "February mess charges of Rs 3,200 are due by 8 January 2027.",
+        "Maintenance for January 2027 must be paid by 8 January 2027.",
+        "Please pay the fees for the month of February by 8 January 2027.",
+        "जनवरी का रखरखाव शुल्क ₹2,500 कृपया 8 जनवरी 2027 तक कार्यालय में जमा करें।",
+        "फरवरी माह की फीस 8 जनवरी 2027 तक जमा करें।",
+        "ஜனவரி மாத பராமரிப்புக் கட்டணத்தை 8 ஜனவரி 2027 க்குள் செலுத்தவும்.",
+    ],
+)
+def test_the_month_a_fee_is_for_is_not_a_second_date(line):
+    assert entry(line, DAY).verdict is Verdict.DO
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "The fair is on 8 January 2027 and again in February.",
+        "January and February fees are due by 8 January 2027.",
+        "The office is shut from 8 January 2027 to February and rent is taken online.",
+        "January rent is due by 8 January 2027 and February rent by the tenth.",
+        "The office is closed from 8 January 2027 to the end of February.",
+        "Pay the February rent by 8 January 2027 or 10 January 2027.",
+        "मेला 8 जनवरी 2027 को और फिर फरवरी में है।",
+    ],
+)
+def test_another_month_that_may_be_a_date_is_still_asked(line):
+    assert Why.SEVERAL_DATES in entry(line, DAY).whys

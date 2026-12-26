@@ -636,6 +636,16 @@ _KIND_OF_EVENT = re.compile(
 )
 
 
+# "The fair, which was planned for 22 January, has moved" names the fair, not its old plan.
+_OLD_PLAN = re.compile(
+    r"(?:,?\s*\b(?:which|that)\s+(?:was|were|is|are|had been)\b)?"
+    r"(?:\s+(?:earlier|originally|initially|previously))?"
+    r"\s+(?:planned|scheduled|due|announced|proposed|arranged|fixed|set|slated|booked|to be held)"
+    r"\s+(?=(?:for|on|at|in|from)\b)",
+    re.IGNORECASE,
+)
+
+
 def _named(change: str) -> set[str]:
     """What a sentence says has changed. Empty when that is unclear or could be anything."""
     if match := _THING.search(change):
@@ -645,7 +655,8 @@ def _named(change: str) -> set[str]:
         return set() if _NOT_A_THING.fullmatch(word) else _subjects(word)
     text = _strip(_ASIDE.sub(" ", change))
     if match := _SUBJECT_FIRST.search(text):
-        phrase = re.split(r"[,:;–]|\b(?:that|and|as|so)\b", text[: match.start()])[-1]
+        before = _OLD_PLAN.sub(" ", text[: match.start()]).rstrip(" ,")
+        phrase = re.split(r"[,:;–]|\b(?:that|and|as|so)\b", before)[-1]
     elif match := _SUBJECT_LAST.search(text):
         phrase = text[match.end() :]
     else:
@@ -745,6 +756,21 @@ _OTHER_MONTH = re.compile(  # "May" and "march" are also plain words.
     + r")(?![^\W\d_])|\bma(?:y|r|rch)\s+\d",
     re.IGNORECASE,
 )
+# "The February rent" and "fees for the month of January" say what is owed, not when.
+_FEE = (
+    r"(?:maintenance|rent|fees?|dues|bill|charges?|instal?lment|subscription|contribution|salary"
+    r"|रखरखाव|मेंटेनेंस|किराया|किराये|शुल्क|फीस|फ़ीस|बिल|किस्त|चंदा"
+    r"|பராமரிப்பு\S*|வாடகை\S*|கட்டண\S*|சந்தா\S*|பில்)"
+)
+_FEE_MONTH = re.compile(
+    rf"(?<![^\W\d_])(?:{_ANY_MONTH})(?:\s+\d{{4}})?(?:\s+(?:month|माह|महीने|மாத\S*))?"
+    rf"(?:['\u2019]s)?(?:\s+(?:का|की|के))?"
+    # One word may stand between: "February mess charges".
+    rf"(?:\s+(?!(?:and|or|to|till|until|the|for|और|या|से|तक|மற்றும்)\b)[^\W\d_]\S*)?"
+    rf"\s+{_FEE}(?![^\W\d_])"
+    rf"|\b{_FEE}\s+for\s+(?:the\s+month\s+of\s+)?(?:{_ANY_MONTH})(?:\s+\d{{4}})?(?![^\W\d_])",
+    re.IGNORECASE,
+)
 _HOURS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
 _TIME_LEFT = re.compile(
     rf"\d\s*{_JOIN}\s*⟦T|⟦T\d+⟧\s*{_JOIN}\s*\d|\d{{1,2}}:\d{{2}}"
@@ -786,7 +812,8 @@ def _several_dates(quote: str) -> bool:
     found, marked = dates(unicodedata.normalize("NFC", _digits(quote))), _mark(quote)
     if len({(m, d) for _, m, d in found}) > 1 or len({y for y, _, _ in found if y}) > 1:
         return True
-    return bool(_DATE_RANGE.search(marked) or (found and _OTHER_MONTH.search(marked)))
+    owed = _FEE_MONTH.sub(" ", marked, count=1)  # Two such months are two things to pay.
+    return bool(_DATE_RANGE.search(marked) or (found and _OTHER_MONTH.search(owed)))
 
 
 def _other_times(quote: str, details: Mapping[str, str], said: str) -> bool:
