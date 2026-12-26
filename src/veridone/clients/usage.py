@@ -41,7 +41,7 @@ def token_cost(model: str, input_tokens: int, output_tokens: int, cached: int = 
 
 @dataclass(frozen=True)
 class UsageRecord:
-    product: Literal["chat", "prism", "document_ai", "speech"]
+    product: Literal["chat", "prism", "document_ai", "speech", "translate", "language_id"]
     model: str
     mode: Mode
     correlation_id: str

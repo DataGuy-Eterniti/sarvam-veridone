@@ -68,6 +68,14 @@ class NoticeItem(BaseModel):
     work: Work
 
 
+class Meaning(BaseModel):
+    """Notice lines in the visitor's language, for reading only. No rule sees them."""
+
+    lines: dict[int, str] = Field(default_factory=dict)
+    missing: list[int] = Field(default_factory=list)  # Its translation did not pass a check.
+    skipped: list[int] = Field(default_factory=list)  # Not sent, to keep the cost down.
+
+
 class NoticeRun(BaseModel):
     id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")  # Used as a folder name.
     mode: str
@@ -76,6 +84,7 @@ class NoticeRun(BaseModel):
     notice: NoticeText = Field(default_factory=NoticeText)
     unhandled: list[int] = Field(default_factory=list)
     items: list[NoticeItem] = Field(default_factory=list)
+    meaning: Meaning | None = None
     language: str = "en-IN"
     allowed: frozenset[Kind] = UNDOABLE
     forbidden: frozenset[Kind] = frozenset()
