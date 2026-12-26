@@ -31,10 +31,11 @@ VERIDONE_WEB_ALLOW_HTTP=true python -m veridone.web
 The setting allows plain http, for use on your own computer only.
 
 1. Open <http://127.0.0.1:8000> and press **Try a school notice**. You see "3 done. 1 needs you. 2 refused."
-2. Press **2 adults**. The reply is written for you to send.
+2. Press **2 adults**. The reply is written for you to send: "Number of adults attending: 2."
 3. Press **Show proof** on a finished item: the notice line, why it was allowed, and what was checked.
+4. Press **Add all 3 to my phone**. You get one calendar file with every entry, which you open yourself.
 
-The badge says "Sample, a saved real run". The 105B reply and the Prism scores were recorded from a live run. The
+The badge says "Sample", with "saved from a real run" beside it. The 105B reply and the Prism scores were recorded from a live run. The
 rules, calendar files, checks, receipts and **Undo** run for real each time.
 
 ![The page after the school notice: three done, one question, two refused, and the notice with each line marked](docs/images/notice-page.png)
