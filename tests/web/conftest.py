@@ -41,6 +41,10 @@ class Sarvam:
         self.doubt_status = 200
         self.heard = "handle this, but don't reply"
         self.read = SCHOOL.text
+        # The reply to a language question: JSON, or a response or an error to use as it is.
+        self.named = {"language_code": "en-IN", "script_code": "Latn"}
+        self.asked_to_name = ""
+        self.same = 0.97  # Prism: does a translation mean the same?
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -57,17 +61,29 @@ class Sarvam:
             if self.doubt_status != 200:
                 return httpx.Response(self.doubt_status, json={})
             body = json.loads(request.content)
-            answers = {
-                key: {"type": "noul", "noul": SCHOOL.scores.get(key, 0.02)}
-                for key in body["questions"]
-            }
+
+            def score(key: str) -> float:
+                return self.same if key.startswith("same_") else SCHOOL.scores.get(key, 0.02)
+
+            answers = {key: {"type": "noul", "noul": score(key)} for key in body["questions"]}
             usage = {"input_tokens": 10, "output_tokens": 0}
             return httpx.Response(200, json={"model": "m", "answers": answers, "usage": usage})
+        if path == "/text-lid":
+            self.asked_to_name = json.loads(request.content)["input"]
+            if isinstance(self.named, Exception):
+                raise self.named
+            if isinstance(self.named, httpx.Response):
+                return self.named
+            return httpx.Response(200, json=self.named)
         if path == "/speech-to-text":
             return httpx.Response(200, json={"request_id": "r", "transcript": self.heard})
         if path == "/text-to-speech":
             sound = base64.b64encode(b"ID3 sound").decode()
             return httpx.Response(200, json={"request_id": "r", "audios": [sound]})
+        if path == "/translate":
+            sent = json.loads(request.content)
+            text = "Pay ₹350 by January 5, 2027." if "350" in sent["input"] else "Be on time."
+            return httpx.Response(200, json={"translated_text": text})
         if path == "/doc-ai/v1/job/parse":
             return httpx.Response(200, json={"job_id": "j", "status": "pending", "run_id": "r"})
         usage = {"pages_total": 1, "pages_processed": 1, "pages_succeeded": 1}

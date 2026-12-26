@@ -1,6 +1,8 @@
 "use strict";
 // Every word from a notice, a model or the server goes on the page as text, never as HTML.
 
+import tamil from "./words-ta.js";
+
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
@@ -77,7 +79,7 @@ const WORDS = {
     mic_long: "That recording is too long. Please keep it under 25 seconds, or type instead.",
     show_notice: "Show the notice", hide_notice: "Hide the notice",
     mic_failed: "The microphone did not work. Please type instead.",
-    listen: "Listen", listen_wait: "Getting the voice…", listen_stop: "Stop",
+    listen: "Listen", listen_saved: "Listen to the recording", listen_wait: "Getting the voice…", listen_stop: "Stop",
     listen_failed: "The voice is not available right now, or has reached its limit for today. Everything it would say is on this page.",
     shrinking: "Making the photo smaller…",
     count: "{n} of 6,000 characters",
@@ -104,10 +106,21 @@ const WORDS = {
     no_line: "I could not find a matching line in the notice.",
     failed: "The notice was not handled.",
     lost: "Connection lost. Trying again…",
+    translate: "Show each line in {language}",
+    translating: "Translating…",
+    meant: "The {language} under a line is Sarvam’s translation, to help you read. Code checked the dates, times, amounts and IDs, and Prism checked the meaning. It can still be wrong, so trust the original line. Every decision was made on it.",
+    meant_missing: "{n} line has no translation that passed these checks. Please read the original.",
+    meant_missing_many: "{n} lines have no translation that passed these checks. Please read the originals.",
+    meant_skipped: "To limit the cost, {n} line was not sent for translation.",
+    meant_skipped_many: "To limit the cost, {n} lines were not sent for translation.",
+    meant_none: "No translation passed our checks, so only the original is shown.",
+    meant_limit: "Translation has reached its limit for today. The original lines are all here.",
+    meant_failed: "Translation is not working right now. The original lines are all here.",
   },
   hi: {
     doc: "VERIDONE: नोटिस हमें दीजिए",
-    title: "नोटिस हमें दीजिए। आप अपना दिन देखिए।",
+    unchecked: "इस पेज की हिन्दी की जाँच अभी किसी ऐसे व्यक्ति ने नहीं की है जिसकी मातृभाषा हिन्दी हो।",
+    title: "कौन-सा नोटिस सँभालूँ?",
     lead: "VERIDONE सुरक्षित काम कर देता है, कुछ छूटा हो तो पूछता है, और जो आपने नहीं कहा उससे मना कर देता है।",
     sample_school: "स्कूल का नोटिस आज़माएँ",
     own: "अपनी फ़ोटो या PDF दें",
@@ -197,7 +210,7 @@ const WORDS = {
     mic_long: "यह रिकॉर्डिंग बहुत लंबी है। इसे 25 सेकंड से छोटी रखें, या लिखकर बताएँ।",
     show_notice: "नोटिस देखें", hide_notice: "नोटिस छिपाएँ",
     mic_failed: "माइक नहीं चला। कृपया लिखकर बताएँ।",
-    listen: "सुनें", listen_wait: "आवाज़ आ रही है…", listen_stop: "रोकें",
+    listen: "सुनें", listen_saved: "रिकॉर्डिंग सुनें", listen_wait: "आवाज़ आ रही है…", listen_stop: "रोकें",
     listen_failed: "आवाज़ अभी नहीं चल रही, या उसकी आज की सीमा पूरी हो गई है। वह जो बताती, वह सब इसी पन्ने पर है।",
     shrinking: "फ़ोटो छोटी की जा रही है…",
     count: "6,000 में से {n} अक्षर",
@@ -224,7 +237,18 @@ const WORDS = {
     no_line: "नोटिस में इससे मेल खाती पंक्ति नहीं मिली।",
     failed: "नोटिस पर काम नहीं हो पाया।",
     lost: "संपर्क टूट गया। फिर कोशिश हो रही है…",
+    translate: "हर पंक्ति {language} में दिखाएँ",
+    translating: "अनुवाद हो रहा है…",
+    meant: "पंक्ति के नीचे की {language} Sarvam का अनुवाद है, ताकि पढ़ना आसान हो। तारीख़, समय, रकम और ID की जाँच कोड ने की है, और मतलब की जाँच Prism ने। फिर भी ग़लती हो सकती है, इसलिए मूल पंक्ति पर ही भरोसा करें। हर फ़ैसला उसी पर हुआ है।",
+    meant_missing: "{n} पंक्ति का अनुवाद इन जाँचों में सही नहीं निकला। कृपया मूल पंक्ति पढ़ें।",
+    meant_missing_many: "{n} पंक्तियों का अनुवाद इन जाँचों में सही नहीं निकला। कृपया मूल पंक्तियाँ पढ़ें।",
+    meant_skipped: "ख़र्च सीमित रखने के लिए {n} पंक्ति अनुवाद के लिए नहीं भेजी गई।",
+    meant_skipped_many: "ख़र्च सीमित रखने के लिए {n} पंक्तियाँ अनुवाद के लिए नहीं भेजी गईं।",
+    meant_none: "कोई अनुवाद हमारी जाँच में सही नहीं निकला, इसलिए सिर्फ़ मूल पंक्तियाँ दिखाई गई हैं।",
+    meant_limit: "अनुवाद की आज की सीमा पूरी हो गई। मूल पंक्तियाँ सब यहीं हैं।",
+    meant_failed: "अनुवाद अभी नहीं चल रहा। मूल पंक्तियाँ सब यहीं हैं।",
   },
+  ta: tamil,
 };
 for (const node of document.querySelectorAll("[data-t]")) WORDS.en[node.dataset.t] = node.textContent;
 for (const node of document.querySelectorAll("[data-ph]")) WORDS.en[node.dataset.ph] = node.placeholder;
@@ -239,7 +263,9 @@ const store = {
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* private window */ } },
 };
 let page = store.get("page") || (navigator.language || "").slice(0, 2);
-if (page !== "hi") page = "en";
+if (!(page in WORDS)) page = "en";
+// Most phones here are set to English whoever owns them, so only another language is a choice.
+let chosen = Boolean(store.get("page")) || page !== "en";
 
 function t(key, n) {
   const words = WORDS[page];
@@ -286,6 +312,8 @@ let replaying = false;
 let connected = true;
 let startError = null;
 let itemBusy = "";
+let translating = false;
+let untranslated = ""; // why the last try to translate gave nothing
 const left = new Set(); // questions the user chose to leave
 const open = new Set(); // cards whose proof is open
 const shown = new Set(); // cards that have already slid in
@@ -300,10 +328,11 @@ function sampleName(name) {
   const key = ["school", "society", "clinic"].find((word) => name.includes(word));
   if (!key) return t("sample_other", { name: name.replace(/[_-]+/g, " ") });
   const tongue = LANGUAGES[`${name.match(/[_-](hi|ta|te|en)\b/)?.[1]}-IN`];
-  return t(`sample_${key}`) + (key === "clinic" && tongue ? ` (${tongue})` : "");
+  return t(`sample_${key}`) + (key === "clinic" && tongue && page !== "ta" ? ` (${tongue})` : "");
 }
 const samples = () => (status?.samples?.length ? status.samples : status ? [] : ["school_en"]);
-const firstSample = () => samples().find((name) => name.includes("school")) || samples()[0];
+// A Tamil page starts with the Tamil notice. The Hindi page keeps the school, which shows a translation.
+const firstSample = () => samples().find((name) => name.includes(page === "ta" ? "clinic" : "school")) || samples()[0];
 
 function drawStart() {
   const canRead = !status || status.mode === "live";
@@ -413,7 +442,7 @@ async function begin(work, replay) {
 }
 function trySample(name) {
   const ignored = [...document.querySelectorAll("[name=rule]")].some((box) => !box.checked);
-  begin(async () => ({ ...(await api(`/api/samples/${encodeURIComponent(name)}`)), ignored }), true);
+  begin(async () => ({ ...(await api(`/api/samples/${encodeURIComponent(name)}?language=${page}-IN`)), ignored }), true);
 }
 function send() {
   const text = $("text").value.trim();
@@ -423,6 +452,7 @@ function send() {
   if (picked) form.append("file", picked, picked.name);
   else form.append("text", text);
   form.append("language", $("language").value);
+  form.append("chosen", chosen ? "yes" : "no");
   form.append("rules", JSON.stringify([...document.querySelectorAll("[name=rule]:checked")].map((box) => box.value)));
   form.append("request", $("request").value.trim());
   begin(async () => {
@@ -457,6 +487,8 @@ function clearRun() {
   connected = true;
   replaying = false;
   itemBusy = "";
+  translating = false;
+  untranslated = "";
   $("work").classList.remove("peek");
   for (const memory of [left, open, shown]) memory.clear();
   for (const key of Object.keys(spoken)) delete spoken[key];
@@ -465,7 +497,10 @@ function clearRun() {
 }
 function take(next) {
   run = { ...next, ignored: next.ignored ?? run?.ignored, notice: next.notice || { title: "", lines: [] }, items: next.items || [], unhandled: next.unhandled || [] };
-  drawRun();
+  // Nobody chose a language, so the page follows the notice. It is not remembered as a choice.
+  const tongue = run.language?.slice(0, 2);
+  if (!chosen && run.mode === "live" && run.state === "ready" && tongue !== page && tongue in WORDS) speakIn(tongue);
+  else drawRun();
 }
 async function follow(mine) {
   let pause = 1000;
@@ -516,7 +551,40 @@ function paint(line, index) {
   const where = placeOf(index);
   line.className = where;
   const word = { do: "line_done", ask: "line_ask", refuse: "line_refuse", skipped: "line_skipped" }[where];
-  line.replaceChildren(word ? el("span", { className: "sr", lang: page }, t(word)) : "", run.notice.lines[index]);
+  line.replaceChildren(word ? el("span", { className: "sr", lang: page }, t(word)) : "", run.notice.lines[index], meaning(index) || "");
+}
+// Always under the original line, never in place of it.
+function meaning(index) {
+  const text = run.meaning?.lines?.[index];
+  return text ? el("span", { className: "meant", lang: tongueOf(text) }, text) : null;
+}
+function drawMeaning(ready) {
+  const words = { language: LANGUAGES[run?.language] || "" };
+  $("translate").hidden = !ready || !run.foreign?.length || Boolean(run.meaning) || run.mode !== "live" || !status?.translate;
+  $("translate").disabled = translating;
+  $("translate").textContent = translating ? t("translating") : t("translate", words);
+  let note = untranslated && t(untranslated);
+  if (ready && run.meaning) {
+    const { lines, missing, skipped } = run.meaning;
+    const none = !Object.keys(lines).length;
+    note = [none ? missing.length && t("meant_none") : t("meant", words), !none && missing.length && t("meant_missing", missing.length),
+      skipped.length && t("meant_skipped", skipped.length)].filter(Boolean).join(" ");
+  }
+  if ($("meant").textContent !== note) $("meant").textContent = note;
+}
+async function translate() {
+  if (translating || itemBusy) return;
+  translating = true;
+  untranslated = "";
+  const mine = ticket;
+  drawRun();
+  let next = null;
+  try { next = await api(runPath(run, "/translate"), { method: "POST" }); } catch (error) {
+    if (mine === ticket) untranslated = error.code?.startsWith("limit") ? "meant_limit" : "meant_failed";
+  }
+  if (mine !== ticket) return;
+  translating = false;
+  if (next) { $("work").classList.add("peek"); take(next); } else drawRun();
 }
 function mark(indexes, on) {
   const shown = $("notice").querySelectorAll("p");
@@ -572,10 +640,11 @@ function drawRun() {
         onmouseenter: () => mark([index], true), onmouseleave: () => mark([index], false) }, lines[index] || ""))))] : []));
   $("kept").hidden = busy || !items.length;
   $("peek").hidden = busy || !lines.length;
+  drawMeaning(!busy && !failed);
   drawPeek();
   // A sample can be heard only once the server says that it has a recording for it.
   $("listen").hidden = busy || failed || !items.length || !(run.mode === "live" ? status?.speech : run.recorded);
-  if (!voice) $("listen").textContent = t("listen");
+  if (!voice) $("listen").textContent = t(listenWord());
 }
 
 // One sentence about the most serious refusal, made from the refused item itself.
@@ -614,6 +683,7 @@ function card(item, still) {
   const plain = where === "left" || where === "undone";
   const rests = linesOf(item);
   const quoted = rests.map((index) => run.notice.lines[index]);
+  const quotes = () => rests.flatMap((index) => [el("q", { lang: tongueOf(run.notice.lines[index]) }, run.notice.lines[index]), meaning(index)]).filter(Boolean);
   const fresh = !shown.has(`${item.id} ${where}`);
   shown.add(`${item.id} ${where}`);
   const note = where === "left" ? t("left_note") : item.note;
@@ -621,7 +691,8 @@ function card(item, still) {
     onmouseenter: () => mark(rests, true), onmouseleave: () => mark(rests, false),
     onfocusin: () => mark(rests, true), onfocusout: () => mark(rests, false) },
     el("h3", { tabIndex: -1, id: `card-${item.id}`, lang: tongueOf(item.title) }, item.title), where === "undone" ? el("p", {}, t("undone_note")) : null, note ? el("p", { lang: tongueOf(note) }, note) : null);
-  // A model writes the question, so the lines themselves must always be in view next to it.
+  // A model writes the question, so the lines themselves must always be in view next to it. No
+  // translation here: the question already says it, and a wrong one could change the answer.
   if (where === "ask") node.append(el("p", { className: "quote" }, el("b", {}, t("from_notice")), " ",
     ...(quoted.length ? quoted.map((line) => el("q", { lang: tongueOf(line) }, line)) : [t("no_line")])));
   if (item.draft && !plain) node.append(el("div", { className: "draft", lang: tongueOf(item.draft) }, item.draft));
@@ -640,7 +711,7 @@ function card(item, still) {
   if (where === "left") tools.append(button(t("answer_now"), () => { left.delete(item.id); drawRun(); focusCard(item); }));
   if (!plain) {
     const names = where === "do" ? ["show_proof", "hide_proof"] : ["show_why", "hide_why"];
-    const rows = [["from_notice", where !== "ask" && (quoted.map((line) => `“${line}”`).join("\n") || t("no_line"))], [where === "do" ? "allowed" : "why", item.reason !== note && item.reason],
+    const rows = [["from_notice", where !== "ask" && (quoted.length ? quotes() : t("no_line"))], [where === "do" ? "allowed" : "why", item.reason !== note && item.reason],
       ["checked", item.receipt?.checked], ["receipt", item.receipt && receiptCode(item.receipt)]].filter(([, text]) => text);
     const proof = el("dl", { hidden: !open.has(item.id), id: `proof-${item.id}` },
       ...rows.flatMap(([key, text]) => [el("dt", {}, t(key)), (typeof text === "string" ? el("dd", { lang: tongueOf(text) }, text) : el("dd", {}, ...text))]));
@@ -675,7 +746,7 @@ function ownAnswer(item) {
 function focusCard(item) { document.getElementById(`card-${item.id}`)?.focus(); }
 
 async function act(item, what, answer) {
-  if (itemBusy) return;
+  if (itemBusy || translating) return;
   itemBusy = item.id;
   delete spoken[item.id];
   hush();
@@ -704,9 +775,10 @@ async function copy(text) {
 // --- Voice ------------------------------------------------------------------------------------
 
 let voice = null; // the summary being played
+const listenWord = () => (run?.recorded ? "listen_saved" : "listen");
 function hush() {
   if (voice) { voice.pause(); voice.removeAttribute("src"); voice = null; }
-  $("listen").textContent = t("listen");
+  $("listen").textContent = t(listenWord());
 }
 function listen() {
   if (voice) return hush();
@@ -795,20 +867,43 @@ function drawPage() {
   document.documentElement.lang = page;
   document.title = t("doc");
   for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
-  document.getElementById("unchecked").hidden = page !== "hi";
+  $("unchecked").hidden = page === "en";
+  $("unchecked").textContent = t("unchecked") || "";
   for (const node of document.querySelectorAll("[data-ph]")) node.placeholder = t(node.dataset.ph);
   for (const node of document.querySelectorAll("[data-label]")) node.setAttribute("aria-label", t(node.dataset.label));
-  $("lang").textContent = page === "hi" ? "English" : "हिन्दी";
-  $("lang").lang = page === "hi" ? "en" : "hi";
+  drawTongues();
   drawStart();
   addMic($("mic"), $("request"));
   drawBadge();
   if (!$("work").hidden) drawRun();
 }
+// The other languages the page can be in, among those the server offers.
+function drawTongues() {
+  const offered = status?.languages || ["en-IN", "hi-IN"];
+  const others = Object.keys(WORDS).filter((code) => code !== page && offered.includes(`${code}-IN`));
+  if ($("lang").dataset.now === others.join()) return;
+  $("lang").dataset.now = others.join();
+  $("lang").replaceChildren(...others.map((code) =>
+    el("button", { type: "button", className: "lang", lang: code, onclick: () => turn(code) }, LANGUAGES[`${code}-IN`])));
+}
+function turn(code) {
+  chosen = true;
+  store.set("page", code);
+  speakIn(code);
+  $("lang").querySelector("button")?.focus();
+}
+function speakIn(code) {
+  page = code;
+  if ([...$("language").options].some((option) => option.value === `${page}-IN`)) $("language").value = `${page}-IN`;
+  hush();
+  drawPage();
+}
 async function refreshStatus() {
   try { status = await api("/api/status"); } catch (error) {
     if (!status && !startError) { last = () => location.reload(); startError = error.code || "unknown"; }
   }
+  if (status?.languages && !status.languages.includes(`${page}-IN`)) { page = "en"; drawPage(); }
+  drawTongues();
   drawStart();
   addMic($("mic"), $("request"));
   drawBadge();
@@ -831,7 +926,7 @@ async function route() {
     if (mine !== ticket) return;
     last = error.code === "network" ? () => location.reload() : null;
     show("start");
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", "/app.html");
     fail(error);
   }
 }
@@ -842,7 +937,7 @@ function home(event) {
   $("form").reset();
   $("language").value = [...$("language").options].some((option) => option.value === `${page}-IN`) ? `${page}-IN` : $("language").value;
   $("panel").hidden = $("submit").hidden = true;
-  history.pushState(null, "", "/");
+  history.pushState(null, "", "/app.html");
   route();
   refreshStatus();
   $("title").focus();
@@ -864,17 +959,19 @@ for (const id of ["file", "camera"]) $(id).addEventListener("change", (event) =>
 $("drop").addEventListener("click", () => { picked = null; drawStart(); $("choose").focus(); });
 $("text").addEventListener("input", () => { if (startError === "empty" || startError === "too_long") startError = null; drawStart(); });
 $("form").addEventListener("submit", (event) => { event.preventDefault(); if (!$("submit").hidden && !sending) send(); });
+$("language").addEventListener("change", () => { chosen = true; });
 $("listen").addEventListener("click", listen);
+$("translate").addEventListener("click", translate);
 $("peek").addEventListener("click", () => { $("work").classList.toggle("peek"); drawPeek(); });
-$("lang").addEventListener("click", () => {
-  page = page === "hi" ? "en" : "hi";
-  store.set("page", page);
-  if ([...$("language").options].some((option) => option.value === `${page}-IN`)) $("language").value = `${page}-IN`;
-  hush();
-  drawPage();
-});
 addEventListener("popstate", route);
 
 drawPage();
-refreshStatus();
+// Links from the landing page: #sample/<name> runs a sample, #own opens the form.
+const asked = location.hash.match(/^#(?:sample\/(\w+)|own)$/);
+if (asked) history.replaceState(null, "", "/app.html");
 route();
+refreshStatus().then(() => {
+  if (!asked) return;
+  if (samples().includes(asked[1])) trySample(asked[1]);
+  else if (!asked[1] && !$("own").hidden && $("panel").hidden) $("own").click();
+});

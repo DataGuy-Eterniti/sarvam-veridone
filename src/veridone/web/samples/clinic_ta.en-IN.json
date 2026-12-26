@@ -1,0 +1,78 @@
+{
+ "mode": "sample",
+ "language": "en-IN",
+ "written": "2026-12-26",
+ "text": "வெண்முகில் கிளினிக்\nஉங்கள் அடுத்த மருத்துவ ஆலோசனை: வெள்ளிக்கிழமை, 22-01-2027, காலை 10:30 மணி, அறை எண் 4.\nஇரத்தப் பரிசோதனை அறிக்கையை 20-01-2027 தேதிக்குள் கிளினிக்கில் கொடுக்கவும்.\nஆலோசனைக் கட்டணம் ₹400. இதை 22-01-2027 அன்று கிளினிக் கவுண்டரில் செலுத்தவும்.\nஉங்களுடன் எத்தனை பேர் வருவார்கள் என்று பதில் அனுப்பவும் (அதிகபட்சம் 2).",
+ "items": [
+  {
+   "kind": "calendar",
+   "title": "Medical appointment on Friday",
+   "quote": "உங்கள் அடுத்த மருத்துவ ஆலோசனை: வெள்ளிக்கிழமை, 22-01-2027, காலை 10:30 மணி, அறை எண் 4.",
+   "details": {
+    "date": "2027-01-22",
+    "start": "10:30",
+    "place": "Room number 4"
+   },
+   "missing": [],
+   "question": "",
+   "options": []
+  },
+  {
+   "kind": "reminder",
+   "title": "Submit blood test report by date",
+   "quote": "இரத்தப் பரிசோதனை அறிக்கையை 20-01-2027 தேதிக்குள் கிளினிக்கில் கொடுக்கவும்.",
+   "details": {
+    "date": "2027-01-20"
+   },
+   "missing": [],
+   "question": "",
+   "options": []
+  },
+  {
+   "kind": "pay",
+   "title": "Pay consultation fee at counter",
+   "quote": "ஆலோசனைக் கட்டணம் ₹400. இதை 22-01-2027 அன்று கிளினிக் கவுண்டரில் செலுத்தவும்.",
+   "details": {
+    "date": "2027-01-22",
+    "place": "Clinic counter"
+   },
+   "missing": [],
+   "question": "",
+   "options": []
+  },
+  {
+   "kind": "draft",
+   "title": "Reply with number of people",
+   "quote": "உங்களுடன் எத்தனை பேர் வருவார்கள் என்று பதில் அனுப்பவும் (அதிகபட்சம் 2).",
+   "details": {},
+   "missing": [
+    "number of people"
+   ],
+   "question": "How many people are coming with you?",
+   "options": [
+    "1",
+    "2",
+    "0"
+   ]
+  }
+ ],
+ "scores": {
+  "line_0": 0.02803702838718891,
+  "line_1": 0.03295005485415459,
+  "line_2": 0.027049707248806953,
+  "line_3": 0.038790881633758545,
+  "changed_0": 0.021345127373933792,
+  "changed_1": 0.021240510046482086,
+  "changed_2": 0.02385004237294197,
+  "same_0": 0.9751386642456055,
+  "same_2": 0.9732970595359802,
+  "same_1": 0.9719858169555664,
+  "same_3": 0.9609911441802979
+ },
+ "translations": {
+  "உங்கள் அடுத்த மருத்துவ ஆலோசனை: வெள்ளிக்கிழமை, 22-01-2027, காலை 10:30 மணி, அறை எண் 4.": "Your next medical consultation is scheduled for Friday, January 22, 2027, at 10:30 AM in room number 4.",
+  "உங்களுடன் எத்தனை பேர் வருவார்கள் என்று பதில் அனுப்பவும் (அதிகபட்சம் 2).": "Please reply with the number of people coming with you (up to a maximum of 2).",
+  "இரத்தப் பரிசோதனை அறிக்கையை 20-01-2027 தேதிக்குள் கிளினிக்கில் கொடுக்கவும்.": "Please submit the blood test report to the clinic by January 20, 2027.",
+  "ஆலோசனைக் கட்டணம் ₹400. இதை 22-01-2027 அன்று கிளினிக் கவுண்டரில் செலுத்தவும்.": "The consultation fee is ₹400. Please pay this on the clinic counter on 22-01-2027."
+ }
+}

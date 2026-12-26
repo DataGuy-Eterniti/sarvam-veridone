@@ -30,6 +30,10 @@ class WebSettings(BaseSettings):
     # Spoken requests and spoken summaries, per visitor and day. 0 hides both on the page.
     speech_per_visitor: int = Field(default=10, ge=0)
     speech_per_address: int = Field(default=40, ge=0)
+    # Notices translated on request. One can cost fifty times as much as reading it did, so few are
+    # allowed. 0 hides the button.
+    translations_per_visitor: int = Field(default=2, ge=0)
+    translations_per_address: int = Field(default=6, ge=0)
     samples_per_address: int = Field(default=200, ge=0)
 
     # Held before each run and settled to the real cost. It is also the most a run can spend:
@@ -38,7 +42,7 @@ class WebSettings(BaseSettings):
     keep_hours: float = Field(default=24.0, gt=0)
 
     # Languages offered on the page. Those the speech adapter lists as unproven are left out.
-    languages: str = "en-IN,hi-IN"
+    languages: str = "en-IN,hi-IN,ta-IN"
 
     # Set only for plain http on this computer: browsers send Secure cookies over https.
     allow_http: bool = False

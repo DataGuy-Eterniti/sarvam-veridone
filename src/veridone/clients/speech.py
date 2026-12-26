@@ -50,8 +50,8 @@ VOICES = {
     "te-IN": "bindu_te_customer",
 }
 # Accepted here, but not to be offered on the page until a full live run in them works.
-# No speech in any language had been run live when this was written.
-UNPROVEN_LANGUAGES = frozenset({"ta-IN", "te-IN"})
+# English, Hindi and Tamil ran live on 2026-12-26, with spoken test clips rather than people.
+UNPROVEN_LANGUAGES = frozenset({"te-IN"})
 
 # Declared type -> container. Sarvam documents all four. Browsers' MediaRecorder gives
 # webm/opus on Chrome and Edge, ogg/opus or webm on Firefox, and mp4 on Safari.

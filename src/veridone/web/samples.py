@@ -40,6 +40,8 @@ class Sample(BaseModel):
     steering: list[str] = []
     # Saved from a live run: the score Prism gave to each question.
     scores: dict[str, float] = {}
+    # Saved from the same live run: each line as it was sent to be translated, and the reply.
+    translations: dict[str, str] = {}
 
     @model_validator(mode="after")
     def _real_scores(self) -> Sample:

@@ -29,6 +29,7 @@ from starlette.exceptions import HTTPException
 from veridone import __version__
 from veridone.clients.chat import SarvamChatClient
 from veridone.clients.document_ai import SarvamDocumentClient
+from veridone.clients.language_id import SarvamLanguageClient
 from veridone.clients.prism import SarvamPrismClient
 from veridone.clients.session import SarvamSession
 from veridone.clients.speech import (
@@ -38,13 +39,15 @@ from veridone.clients.speech import (
     listen_cost,
     speak_cost,
 )
+from veridone.clients.translate import SarvamTranslateClient, translate_cost
 from veridone.clients.usage import PARSE_PRICE_PER_PAGE
 from veridone.config import Settings
 from veridone.errors import BudgetExceededError, SarvamError
 from veridone.execution.receipts import AuditLog
 from veridone.notice.calendar_file import join
 from veridone.notice.engine import NoticeEngine, summary
-from veridone.notice.models import NoticeRun
+from veridone.notice.meaning import explain, foreign, to_send
+from veridone.notice.models import Meaning, NoticeRun
 from veridone.notice.proposals import RESPONSE_FORMAT
 from veridone.notice.wording import say
 from veridone.web import requests as incoming
@@ -61,19 +64,23 @@ from veridone.web.samples import Sample, Script, load_samples
 from veridone.web.sessions import Visitors
 from veridone.web.settings import WebSettings
 from veridone.web.store import Limits, Store, StoredRun
+from veridone.web.tongue import MOST_INR, identify
 
 log = logging.getLogger("veridone.web")
 
 STATIC = Path(__file__).parent / "static"
+VOICE = Path(__file__).parent / "samples" / "voice"  # Recorded summaries of the samples.
 MAX_TEXT = 6000
 MAX_REQUEST = 500
 RUN_TIMEOUT_S = 300.0
+NAME_TIMEOUT_S = 4.0  # Naming the language is a nicety, so it may not hold up a notice.
 READ_TIMEOUT_S = 25.0  # Sarvam 105B takes about 3 seconds for a notice; sometimes it stalls.
 CLEAN_EVERY_S = 600.0
 # After Sarvam refuses the key or the account, wait before trying again.
 PAUSE_S = 600.0
 # For asking Prism again about one item. Even a long notice stays below this.
 CHECK_HOLD_INR = 0.25
+MAX_TRANSLATED = 600  # The most characters of a notice that are translated: INR 1.20.
 
 _HEADERS = {
     # Everything shown may contain third-party text; the page may only run its own script.
@@ -107,7 +114,9 @@ def create_app(
         for code in (part.strip() for part in site.languages.split(","))
         if code and code not in UNPROVEN_LANGUAGES
     ]
-    samples = load_samples()
+    saved = load_samples()
+    # "society_hi.en-IN" is the sample society_hi, read for a visitor who uses English.
+    samples = {name: sample for name, sample in saved.items() if "." not in name}
     runs_dir = site.data_dir / "runs"
     paused_until = 0.0
     jobs: set[asyncio.Task[None]] = set()
@@ -124,6 +133,7 @@ def create_app(
 
     run_limits = limits(site.runs_per_visitor, site.runs_per_address)
     speech_limits = limits(site.speech_per_visitor, site.speech_per_address)
+    translate_limits = limits(site.translations_per_visitor, site.translations_per_address)
     sample_limits = limits(site.samples_per_address, site.samples_per_address)
 
     # --- Spending ------------------------------------------------------------------------------
@@ -199,13 +209,21 @@ def create_app(
             audit.close()
 
     async def work(
-        run: NoticeRun, use: str, hold: float, text: str, upload: Upload | None, wish: str
+        run: NoticeRun,
+        use: str,
+        hold: float,
+        text: str,
+        upload: Upload | None,
+        wish: str,
+        choose: bool,
     ) -> None:
         error = ""  # A code: the page has the words for it, in the visitor's language.
         try:
             async with paid(use, hold) as session, asyncio.timeout(RUN_TIMEOUT_S):
                 if upload is not None:
                     text = await read(session, upload, run.language)
+                if choose and (language := await named(session, text)):
+                    run = run.model_copy(update={"language": language})
                 async with engine_for(run.id, session=session) as engine:
                     run = await engine.handle(
                         text,
@@ -232,6 +250,31 @@ def create_app(
         # saving it again could undo an answer that came in meanwhile.
         if error and run.state != "ready":
             save(run.model_copy(update={"state": "failed", "error": error}))
+
+    async def named(session: SarvamSession, text: str) -> str | None:
+        """The language of the notice, or None if that is unsure or the service fails.
+
+        It has a session of its own, so that no failure here can stop the notice.
+        """
+        aside = SarvamSession(
+            config.model_copy(
+                update={
+                    "live_budget_inr": MOST_INR,
+                    "read_timeout_s": NAME_TIMEOUT_S,
+                    "max_retries": 0,
+                }
+            ),
+            mock_transport=mock_transport,
+        )
+        try:
+            async with asyncio.timeout(NAME_TIMEOUT_S):
+                return await identify(SarvamLanguageClient(aside), text, languages)
+        except Exception as exc:
+            log.warning("language not identified: %s", type(exc).__name__)
+            return None
+        finally:
+            session.settle(0.0, aside.committed_inr)
+            await aside.aclose()
 
     async def read(session: SarvamSession, upload: Upload, language: str) -> str:
         content, kind, pages = upload
@@ -304,7 +347,22 @@ def create_app(
             except KeyError:
                 raise not_found() from None
             save(run)
-            return run.public()
+            return shown(run)
+
+    def shown(run: NoticeRun) -> dict[str, Any]:
+        """`foreign`: the lines that are not in `language`, the visitor's own."""
+        lines = foreign(run) if run.state == "ready" else []
+        return {
+            **run.public(),
+            "language": run.language,
+            "foreign": lines,
+            "recorded": run.mode == "sample" and recording(run) is not None,
+        }
+
+    def recording(run: NoticeRun) -> Path | None:
+        """The saved voice for exactly these words. After some changes there is none."""
+        path = VOICE / f"{spoken_name(summary(run, run.language), run.language)}.mp3"
+        return path if path.is_file() else None
 
     # --- Housekeeping --------------------------------------------------------------------------
 
@@ -407,6 +465,7 @@ def create_app(
         return {
             "mode": "live" if live() else "offline",
             "languages": languages,
+            "translate": live() and site.translations_per_visitor > 0,
             "speech": live() and site.speech_per_visitor > 0,
             "samples": list(samples),
             "runs_left": max(left, 0) if live() and room >= site.run_hold_inr else 0,
@@ -422,6 +481,8 @@ def create_app(
             wish = incoming.text(form, "request").strip()
             language = incoming.language(form, languages)
             allowed = incoming.rules(form)
+            # The page says "no" when nobody picked a language. A visitor's own words pick one too.
+            choose = incoming.text(form, "chosen") == "no" and not wish and len(languages) > 1
         if len(wish) > MAX_REQUEST:
             raise WebError("too_long", f"Please keep your request under {MAX_REQUEST} letters.")
         checked: Upload | None = None
@@ -434,6 +495,8 @@ def create_app(
             raise WebError("bad_request", "Add a photo or a PDF, or paste the notice.")
         elif len(text) > MAX_TEXT:
             raise too_long(len(text), MAX_TEXT)
+        if choose:
+            hold += MOST_INR
         token, session = visitors.ensure(request)
         use = store.reserve(
             session=session,
@@ -446,14 +509,14 @@ def create_app(
         store.add_run(
             run.id, session=session, sample=None, language=language, document=run.model_dump_json()
         )
-        job = asyncio.create_task(work(run, use, hold, text, checked, wish))
+        job = asyncio.create_task(work(run, use, hold, text, checked, wish, choose))
         jobs.add(job)
         job.add_done_callback(jobs.discard)
-        return visitors.remember(JSONResponse(run.public(), 201), token)
+        return visitors.remember(JSONResponse(shown(run), 201), token)
 
     @app.get("/api/runs/{run_id}")
     async def show(request: Request, run_id: str) -> dict[str, Any]:
-        return owned(request, run_id)[1].public()
+        return shown(owned(request, run_id)[1])
 
     @app.post("/api/runs/{run_id}/items/{item_id}/answer")
     async def answer(request: Request, run_id: str, item_id: str) -> dict[str, Any]:
@@ -468,6 +531,45 @@ def create_app(
     @app.post("/api/runs/{run_id}/items/{item_id}/undo")
     async def undo(request: Request, run_id: str, item_id: str) -> dict[str, Any]:
         return await change(request, run_id, lambda e, run: e.undo(run, item_id))
+
+    @app.post("/api/runs/{run_id}/translate")
+    async def translate(request: Request, run_id: str) -> dict[str, Any]:
+        """Only when a visitor asks: it costs far more than reading the notice."""
+        async with locks.setdefault(run_id, asyncio.Lock()):
+            run = finished(request, run_id)
+            if run.meaning is not None or not foreign(run):
+                return shown(run)
+            if not live():
+                raise offline()
+            sending = to_send(run, MAX_TRANSLATED)
+            if not sending:  # One line alone is too long. Nothing is spent.
+                run.meaning = Meaning(skipped=foreign(run))
+                save(run)
+                return shown(run)
+            # Prism then compares each line with its translation, for a fraction of the price.
+            hold = translate_cost("".join(sending)) + 0.04 + 0.006 * len(sending)
+            use = store.reserve(
+                session=visitors.current(request) or "",
+                address=incoming.address(request, site.address_header),
+                kind="translate",
+                hold_inr=hold,
+                limits=translate_limits,
+            )
+            try:
+                async with paid(use, hold) as sarvam:
+                    client = SarvamTranslateClient(sarvam)
+                    await explain(
+                        run,
+                        lambda text, source, target: client.translate(
+                            text, source=source, target=target
+                        ),
+                        SarvamPrismClient(sarvam),
+                        max_chars=MAX_TRANSLATED,
+                    )
+            except SarvamError as exc:
+                raise unavailable() from exc
+            save(run)
+            return shown(run)
 
     @app.get("/api/runs/{run_id}/items/{item_id}/file")
     async def calendar(request: Request, run_id: str, item_id: str) -> Response:
@@ -498,14 +600,16 @@ def create_app(
     async def speech(request: Request, run_id: str) -> Response:
         """Made only when a visitor asks: it costs more than reading a pasted notice."""
         found, run = owned(request, run_id)
-        if found.sample is not None:
-            raise WebError("offline", "Samples have no spoken summary. Your own notices do.", 503)
+        if found.sample is not None:  # Played from a recording, or not at all: never paid for.
+            if path := recording(finished(request, run_id)):
+                return FileResponse(path, media_type="audio/mpeg")
+            raise WebError("offline", "There is no recording of this result.", 503)
         language = request.query_params.get("language") or run.language
         if language not in languages:
             raise WebError("bad_request", "I cannot speak that language yet.")
         async with locks.setdefault(run_id, asyncio.Lock()):
             words = summary(finished(request, run_id), language)
-            key = hashlib.sha256(f"{language}\n{words}".encode()).hexdigest()
+            key = spoken_name(words, language)
             # Kept in the run's folder, not in the adapter's cache, so it is deleted with the run.
             saved = runs_dir / run_id / f"{key}.audio"
             if not saved.is_file():
@@ -559,9 +663,10 @@ def create_app(
     @app.get("/api/samples/{name}")
     async def show_sample(request: Request, name: str) -> Response:
         """Replays stored model answers through the real engine, in a run of the visitor's own."""
-        sample = samples.get(name)
-        if sample is None:
+        if name not in samples:
             raise not_found()
+        wanted = f"{name}.{request.query_params.get('language', '')}"
+        sample = saved.get(wanted, samples[name])
         token, session = visitors.ensure(request)
         store.reserve(
             session=session,
@@ -582,13 +687,24 @@ def create_app(
             run = await engine.handle(
                 sample.text, run_id=run.id, mode=sample.mode, language=sample.language
             )
+        if sample.translations:
+            replies = sample.translations
+
+            async def replay(text: str, _source: str, _target: str) -> str:
+                return replies.get(text, "")
+
+            await explain(run, replay, Script(sample), max_chars=MAX_TRANSLATED)
         save(run)
-        return visitors.remember(JSONResponse(run.public()), token)
+        return visitors.remember(JSONResponse(shown(run)), token)
 
     # Both forms work: /app.css and /static/app.css.
     app.mount("/static", StaticFiles(directory=STATIC, check_dir=False), name="static")
     app.mount("/", StaticFiles(directory=STATIC, html=True, check_dir=False), name="page")
     return app
+
+
+def spoken_name(words: str, language: str) -> str:
+    return hashlib.sha256(f"{language}\n{words}".encode()).hexdigest()
 
 
 def failure(run: NoticeRun) -> WebError:

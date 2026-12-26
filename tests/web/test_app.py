@@ -43,9 +43,10 @@ def test_without_a_key_the_samples_work_and_nothing_else_is_promised(make):
     status = client.get("/api/status").json()
     assert status == {
         "mode": "offline",
-        "languages": ["en-IN", "hi-IN"],
+        "languages": ["en-IN", "hi-IN", "ta-IN"],
         "speech": False,
-        "samples": ["school_en", "society_hi"],
+        "translate": False,
+        "samples": ["clinic_ta", "school_en", "society_hi"],
         "runs_left": 0,
     }
     refused = submit(client)
@@ -60,6 +61,24 @@ def test_a_sample_runs_through_the_engine_and_is_labelled_as_saved(make, name):
     assert run["mode"] == "sample" and run["state"] == "ready"  # Never "live".
     assert sorted(verdicts(run)) == ["ask", "do", "do", "do", "refuse", "refuse"]
     assert run["unhandled"] == []
+
+
+@pytest.mark.parametrize(
+    ("name", "language", "fact"),
+    [
+        ("society_hi", "en-IN", "by 9 January 2027"),
+        ("school_en", "hi-IN", "5 जनवरी 2027 तक"),
+        ("clinic_ta", "en-IN", "by 20 January 2027"),
+    ],
+)
+def test_a_sample_in_another_language_shows_its_saved_translation(make, name, language, fact):
+    client = make(live=False)
+    own = client.get(f"/api/samples/{name}").json()
+    run = client.get(f"/api/samples/{name}?language={language}").json()
+    assert run["mode"] == "sample" and sorted(verdicts(run)) == sorted(verdicts(own))
+    assert run["notice"] == own["notice"] and own["meaning"] is None and own["foreign"] == []
+    assert fact in " ".join(run["meaning"]["lines"].values())
+    assert client.get(f"/api/samples/{name}.{language}").status_code == 404
 
 
 def test_a_sample_file_answer_and_undo_really_work(make):
@@ -240,7 +259,7 @@ def test_the_cookie_is_private_to_this_site(make):
     [
         ({"data": {"text": "x" * 6001}}, "too_long"),
         ({"data": {"text": "  "}}, "bad_request"),
-        ({"data": {"text": "x", "language": "ta-IN"}}, "bad_request"),
+        ({"data": {"text": "x", "language": "te-IN"}}, "bad_request"),
         ({"data": {"text": "x", "request": "y" * 501}}, "too_long"),
         ({"files": {"file": ("n.pdf", b"not a pdf", "application/pdf")}}, "bad_file"),
         ({"files": {"file": ("n.pdf", b"", "application/pdf")}}, "bad_file"),
@@ -323,11 +342,11 @@ def test_speech_and_samples_have_limits_too(make):
 
 def test_the_site_cap_holds_for_requests_that_arrive_together(site, clock):
     """Runs are kept waiting, so that every hold is open at the same time."""
-    sent = []
+    sent, counted = [], asyncio.Event()
 
     async def slow(request):
         sent.append(request.url.path)
-        await asyncio.sleep(0.5)
+        await counted.wait()
         return httpx.Response(500)
 
     async def together():
@@ -347,6 +366,7 @@ def test_the_site_cap_holds_for_requests_that_arrive_together(site, clock):
             )
             held = app.state.store.spent()
             left = (await clients[0].get("/api/status")).json()["runs_left"]
+            counted.set()
             for c in clients:
                 await c.aclose()
         return answers, held, left
@@ -406,6 +426,73 @@ def test_a_summary_is_made_only_when_asked_and_only_once(make, sarvam):
         heard = client.get(f"/api/runs/{run['id']}/speech")
         assert heard.content == b"ID3 sound" and heard.headers["content-type"] == "audio/mpeg"
     assert sarvam.paths.count("/text-to-speech") == 1
+
+
+def test_a_translation_is_made_only_when_asked_and_only_once(make, sarvam):
+    client = make()
+    run = wait(client, submit(client, text="सूचना\n₹350 की रकम 5 जनवरी 2027 तक दें।").json()["id"])
+    assert run["foreign"] == [0] and run["meaning"] is None and "/translate" not in sarvam.paths
+    path = f"/api/runs/{run['id']}/translate"
+    assert visitor(client).post(path).status_code == 404
+    done = client.post(path).json()
+    text = "Pay ₹350 by 5 January 2027."
+    assert done["meaning"] == {"lines": {"0": text}, "missing": [], "skipped": []}
+    # Reading aid only: nothing that was decided, made or quoted changes.
+    assert [done[k] for k in ("items", "notice", "unhandled")] == [
+        run[k] for k in ("items", "notice", "unhandled")
+    ]
+    assert client.post(path).json() == done == wait(client, run["id"])
+    assert sarvam.paths.count("/translate") == 1
+
+
+def test_a_translation_prism_does_not_confirm_is_not_shown(make, sarvam):
+    client = make()
+    run = wait(client, submit(client, text="सूचना\nकृपया समय पर आएँ।").json()["id"])
+    sarvam.doubt_status = 503
+    assert client.post(f"/api/runs/{run['id']}/translate").status_code == 503
+    assert client.get(f"/api/runs/{run['id']}").json() == run
+    sarvam.doubt_status, sarvam.same = 200, 0.5
+    done = client.post(f"/api/runs/{run['id']}/translate").json()
+    assert done["meaning"] == {"lines": {}, "missing": [0], "skipped": []}
+    assert done["items"] == run["items"]
+
+
+def test_a_line_too_long_to_translate_uses_nothing_up(make, sarvam):
+    client = make(translations_per_visitor=1)
+    ids = [
+        wait(client, submit(client, text=f"सूचना\n{line}").json()["id"])["id"]
+        for line in ("कृपया समय पर आएँ " * 40, "कृपया समय पर आएँ।")
+    ]
+    done = client.post(f"/api/runs/{ids[0]}/translate").json()
+    assert done["meaning"] == {"lines": {}, "missing": [], "skipped": [0]}
+    assert "/translate" not in sarvam.paths
+    assert client.post(f"/api/runs/{ids[1]}/translate").json()["meaning"]["lines"]
+
+
+def test_translations_have_a_small_limit_of_their_own(make, sarvam):
+    client = make(translations_per_visitor=1)
+    ids = [submit(client, text="सूचना\nकृपया समय पर आएँ।").json()["id"] for _ in range(2)]
+    for run_id in ids:
+        wait(client, run_id)
+    assert client.post(f"/api/runs/{ids[0]}/translate").status_code == 200
+    refused = client.post(f"/api/runs/{ids[1]}/translate")
+    assert refused.status_code == 429 and sarvam.paths.count("/translate") == 1
+    assert make(translations_per_visitor=0).get("/api/status").json()["translate"] is False
+
+
+def test_a_failed_translation_leaves_the_result_as_it_was(make, sarvam):
+    client = make()
+    run = wait(client, submit(client, text="सूचना\nकृपया समय पर आएँ।").json()["id"])
+    sarvam.status = 503
+    assert client.post(f"/api/runs/{run['id']}/translate").status_code == 503
+    assert client.get(f"/api/runs/{run['id']}").json() == run
+
+
+def test_a_notice_in_the_visitors_language_is_never_translated(make, sarvam):
+    client = make()
+    run = wait(client, submit(client).json()["id"])
+    assert client.post(f"/api/runs/{run['id']}/translate").json() == run
+    assert run["foreign"] == [] and "/translate" not in sarvam.paths
 
 
 def test_words_are_shown_before_they_are_used(make, sarvam):
