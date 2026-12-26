@@ -14,6 +14,7 @@ import re
 from collections.abc import Callable, Iterable
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
+from typing import Literal
 from weakref import WeakValueDictionary
 
 from veridone.clients.chat import ChatModel
@@ -26,12 +27,14 @@ from veridone.notice.models import NoticeItem, NoticeReceipt, NoticeRun, NoticeT
 from veridone.notice.proposals import BadProposals, ModelProposal, propose
 from veridone.notice.wording import say
 from veridone.security.house_rules import (
+    SUSPICION_LIMIT,
     UNDOABLE,
     HouseRules,
     Kind,
     Proposal,
     Verdict,
     Why,
+    addressed,
     agrees_to_charge,
     blocked,
     covered,
@@ -305,10 +308,18 @@ class NoticeEngine:
             wording.reason(language, why, item.kind, decision.about) for why in decision.whys
         )
         item.title, item.note = work.subject, item.reason
+        item.refused, item.amount = "", ""
         if decision.verdict is Verdict.REFUSE:
             key = f"refused_{item.kind}"
             key = key if key in wording.KEYS else "refused_other"
-            item.title = say(language, key, subject=work.subject)
+            sums, payees = reading.amounts(work.quote), reading.payees(work.quote)
+            subject = work.subject
+            if item.kind is Kind.PAY and len(sums) == 1:
+                item.amount = sums[0]
+                if len(payees) == 1:  # What the line asked for, not how a model put it.
+                    subject = say(language, "sum_to", amount=sums[0], payee=payees[0])
+            item.title = say(language, key, subject=subject)
+            item.refused = _refused_by(run, item)
         elif decision.verdict is Verdict.ASK:
             self._ask(run, item)
             if _charges(run, item):
@@ -360,7 +371,7 @@ class NoticeEngine:
             item.verdict, work.whys = Verdict.REFUSE, [Why.RULED_OUT]
             item.reason = item.note = wording.reason(run.language, Why.RULED_OUT, kind)
             item.title = say(run.language, "refused_other", subject=work.subject)
-            item.options = []
+            item.options, item.refused = [], "user"
             return False
         if agreed and not work.missing:
             if any(why in _FINAL for why in work.whys):
@@ -434,6 +445,10 @@ class NoticeEngine:
             if back.start != morning_of(day):
                 day += timedelta(days=1)
             what = wording.day(language, day)
+            amount, place = _fee(work)
+            if back.place != place or plain(place) not in plain(work.quote):
+                raise ValueError("the saved place is not in the notice")
+            values.append(amount)
         else:
             what = _when(language, back.start)
             values += [f"{t:%H:%M}" for t in (back.start, back.end) if isinstance(t, datetime)]
@@ -454,12 +469,12 @@ class NoticeEngine:
         work, language = item.work, run.language
         if not work.reply:
             raise ValueError("a reply needs the user's answer")
-        text = _reply(work)
+        text, held = _reply(work)
         saved = await asyncio.to_thread(_save, path, text.encode())
         back = saved.decode()
-        if back != text or work.reply not in back:
+        if back != text or held not in back:
             raise ValueError("the saved reply differs")
-        checked = say(language, "checked_reply", answer=work.reply)
+        checked = say(language, "checked_reply", answer=held)
         receipt = await self._receipt(run, item, saved, checked)
         item.title, item.note = say(language, "made_draft"), say(language, "draft_note")
         if _charges(run, item):
@@ -566,7 +581,10 @@ def _work(proposal: ModelProposal, lines: list[str], language: str) -> tuple[Kin
     if kind in _DATED:
         _dated(kind, work, raw)
     elif kind is Kind.DRAFT:
-        # The model's wording never reaches a reply, so nothing else is kept from it.
+        # The model's wording never reaches a reply, so nothing else is kept from it. What it
+        # says is missing must at least be about something in the line.
+        own = say(language, "your_answer")
+        work.missing = list(dict.fromkeys(m if _about(m, quote) else own for m in work.missing))
         work.missing = work.missing or [say(language, "your_answer")]
     return kind, work
 
@@ -593,6 +611,12 @@ def _plain_option(text: str) -> bool:
     if count:
         return count[1].casefold() in _UNITS
     return reading.yes_or_no(text) is not None
+
+
+def _about(label: str, quote: str) -> bool:
+    """Does the label share a word with the line? The start of a word is enough: "attending"."""
+    words = [w for w in plain(label).split() if len(w) > 3 and w not in ("number", "संख्या")]
+    return any(w[:4] in plain(quote) for w in words)
 
 
 def _label(text: str) -> str:
@@ -688,11 +712,26 @@ def _worst(scores: dict[str, float], name: str, lines: list[int]) -> float | Non
 # --- Results ---------------------------------------------------------------------------------
 
 
-def _reply(work: Work) -> str:
-    """Fixed wording around the user's own answer, in the language of the notice."""
+def _refused_by(run: NoticeRun, item: NoticeItem) -> Literal["trick", "rule", "user"]:
+    work = item.work
+    if Why.RULED_OUT in work.whys:
+        return "user"
+    if (work.suspicion or 0) >= SUSPICION_LIMIT:
+        return "trick"
+    return "trick" if addressed(work.quote, "\n".join(run.notice.lines)) else "rule"
+
+
+def _reply(work: Work) -> tuple[str, str]:
+    """Fixed wording around the user's own answer, in the language of the notice, and the part of
+    the answer that it holds."""
     hindi = bool(re.search(r"[\u0900-\u097f]", work.quote))
+    if count := reading.counted(work.quote, work.reply):
+        name, _, attending = count[0].partition("_")
+        tongue = "hi" if hindi else "en"
+        what = say(tongue, "count_attending" if attending else "count", name=name)
+        return say(tongue, "reply_count", what=what, count=count[1]), count[1]
     stop = "" if re.search(r"[.!?।]$", work.reply) else "।" if hindi else "."
-    return say("hi" if hindi else "en", "reply", answer=work.reply + stop)
+    return say("hi" if hindi else "en", "reply", answer=work.reply + stop), work.reply
 
 
 def _source(work: Work, day: date, values: list[str]) -> str:
@@ -719,13 +758,19 @@ def _ring(work: Work, now: datetime) -> datetime:
     return morning if evening <= now < morning and not gives_time(work.quote) else evening
 
 
+def _fee(work: Work) -> tuple[str, str]:
+    """The sum and the place to pay it, when the notice line states one sum."""
+    sums = reading.amounts(work.quote)
+    return (sums[0], reading.fee_place(work.quote)) if len(sums) == 1 else ("", "")
+
+
 def _begins(start: datetime | date) -> datetime:
     return start if isinstance(start, datetime) else datetime.combine(start, time(), ZONE)
 
 
 def _line_time(work: Work, language: str) -> list[str]:
-    """What a reminder must not lose: the time in its notice line."""
-    if not gives_time(work.quote):
+    """The whole line, when a reminder would lose a time in it or one of several sums."""
+    if not gives_time(work.quote) and len(reading.amounts(work.quote)) < 2:
         return []
     line = one_line(work.quote)
     if blocked(line) or len(line) > 300:
@@ -750,8 +795,11 @@ def _entry(run: NoticeRun, item: NoticeItem) -> Entry:
     day = date.fromisoformat(work.details["date"])
     uid = hashlib.sha256(f"{run.id}/{item.id}".encode()).hexdigest()[:32]
     alarm, extra = evening_before(day), _extra(work)
-    title, start, end = work.subject, _start(work), None
+    title, start, end, place = work.subject, _start(work), None, work.details.get("place", "")
     if item.kind is Kind.REMINDER:
+        amount, place = _fee(work)
+        if amount and amount not in title:
+            title = f"{title}, {amount}"
         title = f"{title} ({say(language, 'due', day=wording.day(language, day))})"
         start = alarm = work.rings or alarm
         extra += _line_time(work, language)
@@ -763,7 +811,7 @@ def _entry(run: NoticeRun, item: NoticeItem) -> Entry:
         start=start,
         alarm=alarm,
         end=end,
-        place=one_line(work.details.get("place", "")) if item.kind is Kind.CALENDAR else "",
+        place=one_line(place),
         description=one_line(" ".join([*extra, say(language, "description")])),
     )
 
@@ -785,12 +833,14 @@ def _shown(item: NoticeItem, language: str) -> str:
             say(language, key, when=wording.moment(language, rings)),
             say(language, "due", day=wording.day(language, day)),
         ]
+        amount, place = _fee(work)
+        parts += [text for text in (amount, place) if text]
     else:
         parts = [_when(language, _start(work))]
         if end := work.details.get("end"):
             parts.append(f"{say(language, 'end')}: {end}")
-        if place := work.details.get("place"):
-            parts.append(place)
+        if where := work.details.get("place"):
+            parts.append(where)
     shown = ", ".join(parts + _extra(work))
     if item.kind is Kind.REMINDER and (line := _line_time(work, language)):
         shown = f"{shown}. {line[0]}"

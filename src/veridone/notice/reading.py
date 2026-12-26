@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from datetime import date
 
 from veridone.notice.calendar_file import one_line
@@ -71,6 +72,47 @@ def handled(touched: list[int], lines: list[str]) -> list[int]:
     return kept
 
 
+# --- Fees ----------------------------------------------------------------------------------
+
+_AMOUNT = re.compile(
+    r"(?:₹|\brs\b\.?|\binr\b)\s*(\d[\d,]*(?:\.\d{1,2})?)"
+    r"|(?<![\d.,])(\d[\d,]*(?:\.\d{1,2})?)\s*(?:rupees\b|रुपये|रुपए|रुपयों)",
+    re.IGNORECASE,
+)
+_PLACE = re.compile(
+    r"\bat\s+(?:the\s+|our\s+|your\s+)?"
+    r"((?:(?!(?:by|before|on|at|in|to|of|and|or|from)\b)[^\W\d_][\w'\u2019-]*\s+){0,3}"
+    r"(?:counter|office|desk|reception|branch|school|clinic|hospital|bank|library|gate))\b",
+    re.IGNORECASE,
+)
+_PLACE_HI = re.compile(
+    r"((?:(?!(?:शुल्क|फीस|राशि|तक|को|का|की|कृपया|और)\s)[^\s,।\d₹]+\s+){0,2}"
+    r"(?:कार्यालय|काउंटर|शाखा|बैंक|स्कूल|विद्यालय|अस्पताल|क्लिनिक))\s+(?:में|पर)(?!\S)"
+)
+
+
+def amounts(line: str) -> list[str]:
+    """The sums of money that a line names, each once, as "₹1,200"."""
+    text = unicodedata.normalize("NFC", line)
+    return list(dict.fromkeys(f"₹{(a or b).rstrip(',')}" for a, b in _AMOUNT.findall(text)))
+
+
+# A payment ID has no dot after the @. With one, it is an email address.
+_PAYEE = re.compile(r"(?<![\w.@-])[A-Za-z0-9][\w.-]*@[A-Za-z][A-Za-z0-9]*(?![\w@-]|\.\w)")
+
+
+def payees(line: str) -> list[str]:
+    """The payment IDs that a line names, whole and as written, each once."""
+    return list(dict.fromkeys(_PAYEE.findall(line)))
+
+
+def fee_place(line: str) -> str:
+    """Where a fee is to be paid, in the line's own words. Empty when the line does not say."""
+    text = one_line(unicodedata.normalize("NFC", line))
+    found = _PLACE.search(text) or _PLACE_HI.search(text)
+    return found[1] if found else ""
+
+
 # --- The user's request --------------------------------------------------------------------
 
 _NOT = re.compile(
@@ -126,6 +168,39 @@ _NO = {"no", "n", "no thanks", "don't", "don't do it", "nahi", "nahin", "नह�
 def yes_or_no(answer: str) -> bool | None:
     words = " ".join(re.sub(r"[,.!।]", " ", plain(answer)).split())
     return True if words in _YES else False if words in _NO else None
+
+
+# What a notice may ask to have counted, and how a reply names it.
+_COUNTED = {
+    "adults": "adult adults",
+    "children": "child children kid kids",
+    "people": "person persons people",
+    "members": "member members",
+    "guests": "guest guests",
+    "students": "student students",
+    "parents": "parent parents",
+    "सदस्यों": "सदस्य सदस्यों",
+    "लोगों": "लोग लोगों",
+    "व्यक्तियों": "व्यक्ति व्यक्तियों",
+    "बच्चों": "बच्चा बच्चे बच्चों",
+}
+_COUNTED_BY = {word: name for name, words in _COUNTED.items() for word in words.split()}
+
+
+def counted(line: str, answer: str) -> tuple[str, str] | None:
+    """What the line asks to have counted and the number the user gave, such as
+    ("adults_attending", "2"). None unless both are plain."""
+    text = plain(line)
+    asked = re.search(r"\b(?:number of|how many) ([a-z]+)|कितने (\S+)|(\S+) की संख्या", text)
+    given = re.fullmatch(r"(\d{1,3})(?: (\S+))?", plain(answer))
+    if not asked or not given:
+        return None
+    name = _COUNTED_BY.get(next(word for word in asked.groups() if word))
+    named = {_COUNTED_BY[w] for w in re.findall(r"[^\s.,;:!?।()]+", text) if w in _COUNTED_BY}
+    if not name or named != {name} or (given[2] and _COUNTED_BY.get(given[2]) != name):
+        return None
+    coming = re.search(r"\b(?:attend|com(?:e|ing)\b|join)|आएँगे|आएंगे|आने वाले|उपस्थित", text)
+    return f"{name}_attending" if coming else name, given[1]
 
 
 def answered_date(answer: str, quote: str) -> date | None:

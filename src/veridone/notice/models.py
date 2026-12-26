@@ -61,6 +61,10 @@ class NoticeItem(BaseModel):
     file: str | None = None
     receipt: NoticeReceipt | None = None
     voided: bool = False
+    # Who refused: "trick" for a line that gives an assistant orders, "rule" for what is never
+    # done, "user" for what the user ruled out.
+    refused: Literal["", "trick", "rule", "user"] = ""
+    amount: str = ""  # The one sum a refused payment names, from its notice line.
     work: Work
 
 

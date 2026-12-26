@@ -130,6 +130,23 @@ def read(content: bytes) -> Entry:
         raise ValueError(f"{exc} is missing") from None
 
 
+def join(files: list[bytes]) -> bytes:
+    """One file with the entry of each saved file. Raises ValueError unless every entry can be
+    read back from it unchanged."""
+    first, last = b"BEGIN:VEVENT\r\n", b"END:VEVENT\r\n"
+    if not files:
+        raise ValueError("no entries")
+    head, _, rest = files[0].partition(first)
+    tail = rest.partition(last)[2]
+    events = [first + f.partition(first)[2].partition(last)[0] + last for f in files]
+    whole = head + b"".join(events) + tail
+    back = [first + part for part in whole.partition(first)[2].split(first)]
+    back[-1] = back[-1].removesuffix(tail)
+    if [read(head + event + tail) for event in back] != [read(f) for f in files]:
+        raise ValueError("the joined file differs")
+    return whole
+
+
 def one_line(text: str) -> str:
     """Drop control and invisible formatting characters, which can disguise text.
 
