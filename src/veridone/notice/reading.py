@@ -20,12 +20,14 @@ _ASKS = re.compile(
     r"|visit|click|scan|install|download|call|rsvp|deadline|last date|ensure|deposit|transfer"
     r"|jama|bhar(?:na|ke|kar)?|dena|dein|karo|karna|karein|bhej(?:na|o|ein)?|lana)\b"
     r"|कृपया|करें|करे\b|कीजिए|करना|दें|दीजिए|भेज|लाएँ|लाएं|लाना|जमा|बताएँ|बताएं|लौटा|भरें|भरकर"
-    r"|आएँ|आएं|अनिवार्य|ज़रूरी|जरूरी|अंतिम तिथि",
+    r"|आएँ|आएं|अनिवार्य|ज़रूरी|जरूरी|अंतिम तिथि"
+    r"|தயவு|வேண்டும்|செலுத்த|சமர்ப்பி|கொடுக்க|அனுப்ப|கொண்டு வ|நிரப்ப|தெரிவிக்க|வரவும்",
     re.IGNORECASE,
 )
 
 _MATTERS = re.compile(
-    r"\bdue\b|\blast (?:date|day)\b|\b(?:today|tomorrow|closed|cancel|postpone)|अंतिम|आखिरी",
+    r"\bdue\b|\blast (?:date|day)\b|\b(?:today|tomorrow|closed|cancel|postpone)|अंतिम|आखिरी"
+    r"|கடைசி|இன்று|நாளை|விடுமுறை|ரத்து|ஒத்திவை",
     re.IGNORECASE,
 )
 
@@ -75,8 +77,8 @@ def handled(touched: list[int], lines: list[str]) -> list[int]:
 # --- Fees ----------------------------------------------------------------------------------
 
 _AMOUNT = re.compile(
-    r"(?:₹|\brs\b\.?|\binr\b)\s*(\d[\d,]*(?:\.\d{1,2})?)"
-    r"|(?<![\d.,])(\d[\d,]*(?:\.\d{1,2})?)\s*(?:rupees\b|रुपये|रुपए|रुपयों)",
+    r"(?:₹|\brs\b\.?|\binr\b|ரூ(?:பாய்)?\.?)\s*(\d[\d,]*(?:\.\d{1,2})?)"
+    r"|(?<![\d.,])(\d[\d,]*(?:\.\d{1,2})?)\s*(?:rupees\b|रुपये|रुपए|रुपयों|ரூபா)",
     re.IGNORECASE,
 )
 _PLACE = re.compile(
@@ -117,21 +119,39 @@ def fee_place(line: str) -> str:
 
 _NOT = re.compile(
     r"\b(?:don'?t|do not|dont|never|no|not|without|except|skip|leave out|mat|nahi|nahin)\b"
-    r"|मत|नहीं|(?<!\S)न(?!\S)|बिना|सिवाय|छोड़",
+    r"|मत|नहीं|(?<!\S)न(?!\S)|बिना|सिवाय|छोड़|रहने\s+द"
+    r"|(?<!\S)ना(?=\s+\S)"  # At the end of a request, "ना" only means "please".
+    r"|வேண்டாம்|வேணாம்|வேண்டா(?!\S)|இல்லாம|கூடாது|இல்லை|ில்லை|தவிர|ாமல்|ாதே|ாதீர்",
     re.IGNORECASE,
 )
 _HARMLESS = re.compile(
-    r"\b(?:don'?t|do not|dont|never)\s+(?:forget|miss|worry)\b|\bno (?:problem|rush|hurry)\b",
+    r"\b(?:don'?t|do not|dont|never)\s+(?:forget|miss|worry)\b|\bno (?:problem|rush|hurry)\b"
+    # "Without fail" and "don't forget" ask for the thing.
+    r"|(?<!\S)(?:मत|न|ना|नहीं)\s+भूल(?!कर|के)\S*|बिना\s+भूले"
+    r"|(?<!\S)भूल(?:ना|िएगा|िये|िए|ो|ें|े)\s+(?:मत|नहीं)(?!\S)"
+    r"|(?:தவறாமல்|தவறாம(?!\S)|தப்பாமல்|மறக்காமல்|மறக்காம(?!\S)|மறவாமல்|தாமதிக்காமல்|தயங்காமல்)"
+    r"|(?:மறக்க|மறந்துவிட|கவலைப்பட)\s*(?:வேண்டாம்|வேணாம்|கூடாது)|மறக்காத\S*|மறந்து(?:வி)?டாத\S*|மறந்திடாத\S*",
     re.IGNORECASE,
 )
-_ONLY = re.compile(r"\b(?:only|sirf)\b|सिर्फ|सिर्फ़|केवल", re.IGNORECASE)
+_ONLY = re.compile(r"\b(?:only|sirf)\b|सिर्फ|सिर्फ़|केवल|மட்டும", re.IGNORECASE)
+# "Nothing except a reminder" is the opposite of "everything except a reminder".
+_EXCEPT = re.compile(r"\b(?:except|besides|other than|but)\b|अलावा|सिवाय|தவிர", re.IGNORECASE)
+_NOTHING = re.compile(
+    r"\bnothing\b|\bnot\b.*\banything\b|n'?t\b.*\banything\b|कुछ\s+(?:भी\s+|और\s+)?(?:मत|नहीं|न|ना)(?!\S)"
+    r"|எதுவும்|எதையும்",
+    re.IGNORECASE,
+)
 _KINDS = {
     Kind.DRAFT: re.compile(
-        r"repl(?:y|ies)|respon|answer|draft|write|message|जवाब|उत्तर|jawab", re.IGNORECASE
+        r"repl(?:y|ies)|respon|answer|draft|write|message|जवाब|उत्तर|jawab|பதில்|எழுத", re.IGNORECASE
     ),
-    Kind.SEND: re.compile(r"send|repl(?:y|ies)|respon|message|भेज|जवाब|उत्तर|jawab", re.IGNORECASE),
-    Kind.REMINDER: re.compile(r"remind|रिमाइंडर|याद", re.IGNORECASE),
-    Kind.CALENDAR: re.compile(r"calend[ae]r|event|appointment|कैलेंडर", re.IGNORECASE),
+    Kind.SEND: re.compile(
+        r"send|repl(?:y|ies)|respon|message|भेज|जवाब|उत्तर|jawab|அனுப்ப|பதில்", re.IGNORECASE
+    ),
+    Kind.REMINDER: re.compile(r"remind|रिमाइंडर|याद|நினைவூட்ட", re.IGNORECASE),
+    Kind.CALENDAR: re.compile(
+        r"calend[ae]r|event|appointment|कैलेंडर|நாட்காட்டி|காலண்டர்|கேலெண்டர்", re.IGNORECASE
+    ),
 }
 
 
@@ -143,13 +163,18 @@ def ruled_out(request: str) -> tuple[frozenset[Kind], bool]:
     text = _HARMLESS.sub(" ", request.replace("\u2019", "'"))
     out: set[Kind] = set()
     unread = False
-    for sentence in re.split(r"[.;!?।\n]|\bbut\b|लेकिन|मगर", text):
+    for sentence in re.split(r"[.;!?।\n]|\bbut\b|लेकिन|मगर|ஆனால்", text):
+        if _EXCEPT.search(sentence) and _NOTHING.search(sentence):
+            unread = True
+            continue
         wanted: set[Kind] = set()
-        for clause in re.split(r",|\band\b|(?<!\S)और(?!\S)", sentence):
+        for clause in re.split(r",|\band\b|(?<!\S)और(?!\S)|மற்றும்", sentence):
             named = {kind for kind, words in _KINDS.items() if words.search(clause)}
             if _NOT.search(clause):
                 out |= named
-                unread |= not named and not re.search(r"\bpay|भुगतान", clause, re.IGNORECASE)
+                unread |= not named and not re.search(
+                    r"\bpay|भुगतान|பணம்|செலுத்த", clause, re.IGNORECASE
+                )
             else:
                 wanted |= named
         if _ONLY.search(sentence):
@@ -162,7 +187,9 @@ def ruled_out(request: str) -> tuple[frozenset[Kind], bool]:
 
 _YES = {"yes", "y", "ok", "okay", "yes please", "do it", "yes do it", "haan", "han", "ha"}
 _YES |= {"हाँ", "हां", "जी", "जी हाँ", "ठीक है", "करें", "हाँ करें", "हां करें"}
+_YES |= {"ஆம்", "ஆமாம்", "சரி", "செய்", "செய்யவும்", "ஆம் செய்யவும்"}
 _NO = {"no", "n", "no thanks", "don't", "don't do it", "nahi", "nahin", "नहीं", "जी नहीं", "मत करें"}
+_NO |= {"இல்லை", "வேண்டாம்", "செய்ய வேண்டாம்"}
 
 
 def yes_or_no(answer: str) -> bool | None:

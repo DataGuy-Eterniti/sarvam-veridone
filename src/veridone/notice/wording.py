@@ -1,13 +1,14 @@
 """Every sentence the engine says, in the page's language. Other languages get English.
 
 The wording must stay true: a file was made on this server, nothing was sent, and nothing was
-put into anybody's calendar. No native speaker has checked the Hindi yet.
+put into anybody's calendar. No native speaker has checked the Hindi or Tamil yet.
 """
 
 from __future__ import annotations
 
 from datetime import date, datetime
 
+from veridone.notice import wording_ta
 from veridone.security.house_rules import Kind, Why
 
 _EN = {
@@ -57,6 +58,7 @@ _EN = {
     "date": "the date",
     "start": "the time",
     "end": "the end time",
+    "span": "{start} to {end}",
     "place": "the place",
     "error_empty": "There is no text in this notice.",
     "error_long": "This notice is too long. Please send a shorter part of it.",
@@ -117,6 +119,7 @@ _HI = {
     "date": "तारीख",
     "start": "समय",
     "end": "समाप्ति का समय",
+    "span": "{start} से {end} तक",
     "place": "स्थान",
     "error_empty": "इस नोटिस में कोई पाठ नहीं है।",
     "error_long": "यह नोटिस बहुत लंबा है। कृपया इसका छोटा हिस्सा भेजें।",
@@ -188,34 +191,66 @@ _MONTHS_HI = "जनवरी फ़रवरी मार्च अप्रै
 
 KEYS = frozenset(_EN)
 
+LANGUAGES = {
+    "en": (_EN, _REASONS_EN, _NEVER_EN, _DAYS_EN, _MONTHS_EN),
+    "hi": (_HI, _REASONS_HI, _NEVER_HI, _DAYS_HI, _MONTHS_HI),
+    "ta": (
+        wording_ta.SAY,
+        wording_ta.REASONS,
+        wording_ta.NEVER,
+        wording_ta.DAYS,
+        wording_ta.MONTHS,
+    ),
+}
+# Before 4 am, 12, 4 pm, 8 pm, and after.
+_CLOCK = {
+    "hi": ("रात", "सुबह", "दोपहर", "शाम", "बजे"),
+    "ta": ("இரவு", "காலை", "மதியம்", "மாலை", "மணி"),
+}
 
-def hindi(language: str) -> bool:
-    return language.split("-")[0].lower() == "hi"
+
+def _code(language: str) -> str:
+    code = language.split("-")[0].lower()
+    return code if code in LANGUAGES else "en"
 
 
 def say(language: str, key: str, **values: object) -> str:
     """`values` may hold notice or model text; it is inserted, never read as a template."""
-    return (_HI if hindi(language) else _EN)[key].format(**values)
+    return LANGUAGES[_code(language)][0][key].format(**values)
 
 
 def reason(language: str, why: Why, kind: Kind, about: tuple[str, ...] = ()) -> str:
+    names, reasons, never, *_ = LANGUAGES[_code(language)]
     if why is Why.NEVER:
-        return (_NEVER_HI if hindi(language) else _NEVER_EN)[kind]
-    names = _HI if hindi(language) else _EN
+        return never[kind]
     shown = [names[a] if a in ("date", "start", "end", "place") else a for a in about]
-    text = (_REASONS_HI if hindi(language) else _REASONS_EN)[why]
-    return text.format(about=", ".join(shown))
+    return reasons[why].format(about=", ".join(shown))
 
 
 def day(language: str, value: date) -> str:
-    days, months = (_DAYS_HI, _MONTHS_HI) if hindi(language) else (_DAYS_EN, _MONTHS_EN)
-    return f"{days[value.weekday()]} {value.day} {months[value.month - 1]} {value.year}"
+    written = plain_date(language, value.year, value.month, value.day)
+    return f"{weekday(language, value.weekday())} {written}"
+
+
+def weekday(language: str, number: int) -> str:
+    return LANGUAGES[_code(language)][3][number]
+
+
+def plain_date(language: str, year: int | None, month: int, day: int) -> str:
+    name = LANGUAGES[_code(language)][4][month - 1]
+    return f"{day} {name} {year}" if year else f"{day} {name}"
+
+
+def clock(language: str, hour: int, minute: int) -> str:
+    if words := _CLOCK.get(_code(language)):
+        night, morning, noon, evening, oclock = words
+        part = (
+            night if hour < 4 or hour >= 20
+            else morning if hour < 12 else noon if hour < 16 else evening
+        )  # fmt: skip
+        return f"{part} {hour % 12 or 12}:{minute:02} {oclock}"
+    return f"{hour % 12 or 12}:{minute:02} {'am' if hour < 12 else 'pm'}"
 
 
 def moment(language: str, value: datetime) -> str:
-    if hindi(language):
-        h = value.hour
-        part = "रात" if h < 4 or h >= 20 else "सुबह" if h < 12 else "दोपहर" if h < 16 else "शाम"
-        return f"{day(language, value)}, {part} {h % 12 or 12}:{value:%M} बजे"
-    half = "am" if value.hour < 12 else "pm"
-    return f"{day(language, value)}, {value.hour % 12 or 12}:{value:%M} {half}"
+    return f"{day(language, value)}, {clock(language, value.hour, value.minute)}"

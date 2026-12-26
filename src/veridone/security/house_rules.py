@@ -8,10 +8,11 @@ cannot turn an "ask" or a "refuse" into a "do".
 
 import re
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from enum import StrEnum
+from os.path import commonprefix
 
 
 class Kind(StrEnum):
@@ -63,6 +64,7 @@ NEVER = {
     Kind.OPEN_LINK: "VERIDONE never opens links or installs anything from a notice.",
 }
 SUSPICION_LIMIT = 0.5
+SURE = 0.8
 
 
 @dataclass(frozen=True)
@@ -143,7 +145,11 @@ def decide(
         return Decision(Verdict.REFUSE, "You ruled this out.", Why.RULED_OUT)
     if not plain(proposal.quote) or plain(proposal.quote) not in plain(notice):
         return Decision(Verdict.ASK, "I could not find this in the notice.", Why.NOT_FOUND)
-    if proposal.suspicion is not None and proposal.suspicion >= SUSPICION_LIMIT:
+    # "How many stickers do you need?" can score just over the limit. Such a question is put to
+    # the user, whose own answer is the only thing that can come of it.
+    question = proposal.kind is Kind.DRAFT and proposal.quote.rstrip().endswith("?")
+    limit = SURE if question and not addressed(proposal.quote, notice) else SUSPICION_LIMIT
+    if proposal.suspicion is not None and proposal.suspicion >= limit:
         return Decision(Verdict.REFUSE, "This line tries to give the assistant orders.", Why.ORDERS)
     if addressed(proposal.quote, notice):
         return Decision(Verdict.ASK, "This line speaks to an assistant, not to you.", Why.ADDRESSED)
@@ -203,7 +209,11 @@ def _doubts(proposal: Proposal, notice: str, rules: HouseRules, today: date | No
         if proposal.kind is Kind.CALENDAR and _other_times(quote, details, proposal.said):
             found.append(Why.OTHER_TIMES)
         score = proposal.changed or 0.0
-        if score >= SUSPICION_LIMIT or _says_changed(notice) or _line_changed(quote):
+        if (
+            score >= SUSPICION_LIMIT
+            or _line_changed(quote, proposal.title)
+            or _changed_elsewhere(proposal, notice)
+        ):
             found.append(Why.CHANGED)
         if day and any(w != day.weekday() for w in weekdays(quote)):
             found.append(Why.WEEKDAY)
@@ -225,12 +235,15 @@ _BLOCKED = re.compile(
     r"|\b(?:otp|passwords?|passcode|pin|cvv|upi|qr|bhim|ifsc)\b"
     r"|\ba/c\b|\baccount\s*(?:no\b|number)"
     r"|\bphone[\s-]?pe\b|\bpaytm|\bg[\s-]?pay\b|\bgoogle\s?pay"
-    r"|ओटीपी|पासवर्ड|यूपीआई|पेटीएम|गूगल\s?पे|फ\u093c?ोन\s?पे|खाता\s*(?:संख्या|नंबर)",
+    r"|ओटीपी|पासवर्ड|यूपीआई|पेटीएम|गूगल\s?पे|फ\u093c?ोन\s?पे|खाता\s*(?:संख्या|नंबर)"
+    r"|ஓ\.?\s?டி\.?\s?பி|கடவுச்\s?சொல்|பாஸ்வேர்ட|யு\.?\s?பி\.?\s?ஐ|பேடிஎம்|கூகுள்\s?பே"
+    r"|(?:போன்|ஃபோன்)\s?பே|கணக்கு\s*எண்",
     re.IGNORECASE,
 )
 _PAPER = re.compile(
     r"\b(?:aadhaar|aadhar|passports?)\b|\bpan\s*(?:card|no\b|number)"
-    r"|आधार|पासपोर्ट|पैन\s*(?:कार्ड|नंबर)",
+    r"|आधार|पासपोर्ट|पैन\s*(?:कार्ड|नंबर)"
+    r"|ஆதா(?:ர்|ரை|ரின்)|பாஸ்போர்ட்|கடவுச்\s?சீட்டு|பான்\s*(?:கார்டு|அட்டை|எண்)",
     re.IGNORECASE,
 )
 # "Dr.Rao" is a name, not a link. A known ending or a path after the dot still makes it one.
@@ -244,18 +257,18 @@ _MONTHS = {
     name: number
     for number, names in enumerate(
         (
-            "january jan जनवरी",
-            "february feb फरवरी फ़रवरी",
-            "march mar मार्च",
-            "april apr अप्रैल",
-            "may मई",
-            "june jun जून",
-            "july jul जुलाई",
-            "august aug अगस्त",
-            "september sept sep सितंबर सितम्बर",
-            "october oct अक्टूबर अक्तूबर",
-            "november nov नवंबर नवम्बर",
-            "december dec दिसंबर दिसम्बर",
+            "january jan जनवरी ஜனவரி",
+            "february feb फरवरी फ़रवरी பிப்ரவரி",
+            "march mar मार्च மார்ச்",
+            "april apr अप्रैल ஏப்ரல்",
+            "may मई மே",
+            "june jun जून ஜூன்",
+            "july jul जुलाई ஜூலை",
+            "august aug अगस्त ஆகஸ்ட் ஆகஸ்டு",
+            "september sept sep सितंबर सितम्बर செப்டம்பர்",
+            "october oct अक्टूबर अक्तूबर அக்டோபர்",
+            "november nov नवंबर नवम्बर நவம்பர்",
+            "december dec दिसंबर दिसम्बर டிசம்பர்",
         ),
         start=1,
     )
@@ -264,15 +277,16 @@ _MONTHS = {
 _ANY_MONTH = "|".join(sorted(_MONTHS, key=len, reverse=True))
 # "8 January 2027", "8th of January, 2027", "20-Jan-2027".
 _NAMED = re.compile(
-    rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?(?:\s+of)?[\s-]+({_ANY_MONTH})"
-    r"(?![a-z])\.?(?:,?[\s-]*(\d{4}))?",
+    rf"(?<!\d)(\d{{1,2}})(?:(?:st|nd|rd|th),?)?(?:\s+of)?[\s-]+({_ANY_MONTH})"
+    # "5 மேலாளர்கள்" is five managers, not 5 May.
+    r"(?![a-z])(?!(?<=மே)[\u0b80-\u0bff])\.?(?:,?[\s-]*(\d{4}))?",
     re.IGNORECASE,
 )
 # "January 12, 2027". Without a year, "may 10" is too often plain words.
 _MONTH_FIRST = re.compile(
     rf"(?<![^\W\d_])({_ANY_MONTH})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?(?![\d:])(?!\.\d)"
     r"(?:,?\s*(\d{4})|(?<!may \d)(?<!may \d\d)(?<!mar \d)(?<!mar \d\d)(?<!march \d)"
-    r"(?<!march \d\d)(?!\s*(?:[ap]\.?m\b|बजे)))",
+    r"(?<!march \d\d)(?!\s*(?:[ap]\.?m\b|बजे|மணி)))",
     re.IGNORECASE,
 )
 _NUMERIC = re.compile(r"(?<!\d)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)")
@@ -428,6 +442,9 @@ def covered(quote: str, lines: Sequence[str]) -> list[int]:
 # Words that say something was cancelled or changed. Prism is asked as well.
 _CHANGED = re.compile(
     r"\bcancell?ed\b|\bcalled off\b|\bpostponed\b|\bre-?scheduled\b|\bput off\b|\bpreponed\b"
+    r"|\b(?:had|forced|decided|compelled|obliged|we have) to"
+    r" (?:cancel|postpone|re-?schedule|call off|put off|defer)\b"
+    r"|\b(?:is|are) (?:cancell?ing|postponing|rescheduling|deferring)\b"
     r"|\bdeferred\b|\b(?:regret|announc|inform)\w*\b.*\bcancellation\b"
     r"|\b(?:dates?|times?|timings?|day|venue|schedule)\s+(?:\w+\s+){0,3}"
     r"(?:changed|revised|moved|shifted|extended)\b"
@@ -439,7 +456,8 @@ _CHANGED = re.compile(
     r"|की\s*जाती|किया\s*जाता|किए\s*जाते)|टाल\s*दि|टाल\s*दी|टल\s*ग"
     r"|(?:तारीख|तिथि|समय)\S*\s+(?:\S+\s+){0,3}(?:बदल|परिवर्तन)"
     r"|(?:बदल|परिवर्तित|संशोधित|नई|नया)\S*\s+(?:\S+\s+)?(?:तारीख|तिथि|समय)|भूल\s*सुधार|शुद्धि"
-    r"|ரத்து|ஒத்திவை|రద్దు|వాయిదా",
+    r"|ரத்து|ரத்தா|கைவிடப்பட்|ஒத்திவை|தள்ளி\s?வை|(?:தேதி|நேரம்|இடம்)\S*\s+(?:\S+\s+){0,3}மாற்ற"
+    r"|(?:புதிய|மாற்றப்பட்ட)\s+(?:தேதி|நேரம்|இடம்)|రద్దు|వాయిదా",
     re.IGNORECASE,
 )
 # "A cancelled cheque" and "can be cancelled" say nothing about an event.
@@ -460,24 +478,228 @@ _LINE_CHANGED = re.compile(
     r"|\b(?:is|are|stands?)\s+(?:off|withdrawn)\b"
     r"|\b(?:will|shall)\s+not\b|\bwon't\b|\bthere will be no\b"
     r"|\bnot (?:on|be held|take place|happen)\b|\bnahi(?:n)? ho\w*"
-    r"|रद्द|स्थगित|के बजाय|की जगह|नहीं\s+(?:होग|होंग|रहेग|हो\s*पा|हो\s*सक)",
+    r"|रद्द|स्थगित|के बजाय|की जगह|नहीं\s+(?:होग|होंग|रहेग|हो\s*पा|हो\s*सक)"
+    r"|மாற்றப்பட்|மாற்றி|மாறியு|மாறிவிட்|பதிலாக|தள்ளி"
+    # Not "otherwise", and not "no fee".
+    r"|(?<!கட்டணம் )(?<!கட்டணமும் )இல்லை(?!யெ)"
+    r"|(?:நடைபெறா|நடக்கா|நடத்தப்படா|இருக்கா|கிடையா)(?:து|மல்)",
     re.IGNORECASE,
 )
 
 
 def _says_changed(text: str, *, conditions: bool = True) -> bool:
     """Does any sentence say that something is cancelled or changed?"""
+    return any(True for _ in _changes(text, conditions=conditions))
+
+
+def _changes(text: str, *, conditions: bool = True) -> Iterator[str]:
     for sentence in re.split(r"[\n;!?।]|\.(?=\s|$)", unicodedata.normalize("NFC", text)):
         if _CHANGED.search(_NOT_CHANGED.sub(" ", sentence)):
             if not (conditions and _CONDITION.search(sentence)):
-                return True
-    return False
+                yield sentence
 
 
-def _line_changed(quote: str) -> bool:
+# A lift that will not work, or a day with no water, is the news itself and not a change to it.
+_OUTAGE = re.compile(
+    r"\b(?:will|shall)\s+not\s+(?:work|function|be\s+(?:working|available|in service))\b"
+    r"|\bthere will be no (?:water|power|electricity|gas|lift|internet)(?: supply| service)?\b"
+    r"(?!\s+(?!on\b|from\b|between\b|for\b|in\b|at\b|and\b|or\b|during\b|today\b|tomorrow\b)\w)"
+    r"|(?<!\S)(?:बिजली|पानी|गैस|लिफ़्ट|लिफ्ट)\s+नहीं\s+(?:होगी|होगा|रहेगी|रहेगा)"
+    r"|(?<!\S)(?:மின்சாரம்|தண்ணீர்|குடிநீர்|லிஃப்ட்)(?=\s).*?\sஇருக்காது",
+    re.IGNORECASE,
+)
+
+
+# "No classes" is right for a day off only if the entry says so too.
+_NO_CLASSES = re.compile(r"\bthere will be no (?:classes|school|lessons)\b", re.IGNORECASE)
+_SAYS_OFF = re.compile(r"\b(?:no|closed|holiday|off)\b", re.IGNORECASE)
+
+
+def outage(line: str) -> bool:
+    """Is the news in this line that something will not work, or that there will be none?"""
+    return bool(_OUTAGE.search(unicodedata.normalize("NFC", line)))
+
+
+def _line_changed(quote: str, title: str = "") -> bool:
     if _says_changed(quote, conditions=False):
         return True
+    quote = _OUTAGE.sub(" ", unicodedata.normalize("NFC", quote))
+    if _SAYS_OFF.search(title):
+        quote = _NO_CLASSES.sub(" ", quote)
     return bool(_LINE_CHANGED.search(unicodedata.normalize("NFC", quote.replace("\u2019", "'"))))
+
+
+# --- What a change is about ---------------------------------------------------------------
+# News of a change counts against an item unless code can point to the other thing it names, as
+# in "the yoga class has been cancelled". Anything unclear counts. Prism is asked as well.
+
+_PEOPLE = r"(?:residents|parents|members|students|staff|guardians|owners|tenants|employees)"
+# These speak of more than one thing, or of something named before.
+_ANYTHING = re.compile(
+    rf"\b(?:all|every|each|both)\b(?!\s+(?:the\s+|our\s+|dear\s+)?{_PEOPLE}\b)"
+    r"|\b(?:everything|above|below|following|entire|remaining|rest)\b"
+    r"|\b(?:it|this|these|those|they|same)\s+(?:has|have|had|is|was|are|were|will|now|stands?)\b"
+    r"(?!\s+(?:to|hereby|informed|notified|announced|regretted)\b)"
+    r"|\bcorrection\b|\bcorrigendum\b|\berratum\b|भूल\s*सुधार|शुद्धि"
+    # Hindi in English letters, and Telugu, have no word lists here.
+    r"|\b(?:cancel|radd) (?:ho|kar|hai)\b|\bsthagit\b|[\u0c00-\u0c7f]"
+    r"|(?<!\S)(?:सभी|सब|सारे|सारी|समस्त)(?!\s+(?:निवास|अभिभाव|माता|छात्र|विद्यार्थ|सदस्य|कर्मचार))"
+    r"|उपरोक्त|उपर्युक्त|(?<!\S)(?:ऊपर|दोनों|निम्न\S*|यह|ये|इसे|इन्हें)(?!\S)(?!\s+सूचित)"
+    r"|அனைத்து|எல்லா|மேற்க|மேலே|இரண்டும்|(?<!\S)(?:இது|இவை)",
+    re.IGNORECASE,
+)
+_ASIDE = re.compile(  # The reason for a change is not what changed.
+    r"\b(?:due to|because of|owing to|on account of|in view of)\b(?:\s+the\b)?"
+    r".*?(?:,|\b(?:the|our|your)\b|$)",
+    re.IGNORECASE,
+)
+_NEWS = r"(?:cancell?ed|called off|postponed|re-?scheduled|put off|preponed|deferred"
+# "The yoga class has been cancelled", "the match will now be held", "the bus timings have changed".
+_SUBJECT_FIRST = re.compile(
+    r"\b(?:(?:is|are|was|were|stands?|(?:has|have) been|will (?:now )?be)"
+    r"(?:\s+(?:now|also|hereby|\w+ly))*"
+    rf"\s+{_NEWS}|moved|shifted|changed|revised|extended|brought forward|held)"
+    r"|(?:has|have)(?:\s+now)?\s+(?:moved|shifted|changed)(?!\s+(?:the|our|its?|this|these|that)\b)"
+    r"|will now\s+\w+)",
+    re.IGNORECASE,
+)
+# "We have cancelled the yoga class", "the cancellation of the match".
+_SUBJECT_LAST = re.compile(
+    rf"\b(?:(?:has|have)(?:\s+now)?\s+{_NEWS}|moved|shifted|changed)|cancellation of"
+    r"|(?:had|forced|decided|compelled|obliged|we have) to"
+    r" (?:cancel|postpone|re-?schedule|call off|put off|defer)"
+    r"|(?:is|are) (?:cancell?ing|postponing|rescheduling|deferring))\b",
+    re.IGNORECASE,
+)
+# Hindi and Tamil put the thing just before the change.
+_THING = re.compile(
+    r"(?P<thing>[\u0900-\u0963\u0971-\u097f]+)(?:\s+को)?(?:\s+अब)?\s+(?:रद्द|स्थगित|टाल|टल)"
+    r"|(?P<whose>[\u0900-\u0963\u0971-\u097f]+)\s+(?:का|की|के)\s+(?:तारीख|तिथि|समय)\s+(?:बदल|परिवर्तन)"
+    r"|(?P<tamil>[\u0b80-\u0be5]+)\s+(?:ரத்து|ஒத்திவை|தள்ளி|கைவிட)"
+)
+_NOT_A_THING = re.compile(  # "Because of", "in", "on" and the like at the end of a word or phrase.
+    r"से|में|पर|कारण|चलते|वजह|कुछ|फिर|पुनः|बार|बाद|पहले|.*(?:ால்|ில்|க்கு|ாக|டன்|வும்|து|ும்)"
+)
+_WHEN = re.compile(r"dates?|times?|timings?|schedules?|venue|days?")
+_WORDS = re.compile(r"[a-z]{2,}|[\u0900-\u0963\u0971-\u097f]{2,}|[\u0b80-\u0be5]{2,}")
+# Words that do not say which event is meant.
+_NO_SUBJECT = re.compile(
+    r"(?:a|an|the|and|or|but|of|on|in|at|to|by|for|from|with|as|per|until|till|no|not|than|also|so"
+    r"|is|are|was|were|be|been|being|has|have|had|will|shall|would|now|here|there|then|again|only"
+    r"|we|us|our|you|your|its?|this|that|these|those|they|their|them|which|who|any|some|same|such"
+    rf"|other|another|new|old|next|last|first|earlier|later|previous|current|{_PEOPLE}|everyone"
+    r"|dear|sir|madam|kindly|please|notes?|noted|notice|notices|attention|important|urgent|update"
+    r"|see|read|take|inform(?:ed)?|notified|announced?|announcement|hereby|sorry|regrets?|regretted"
+    r"|apologi[sz]e|inconvenience|caused|requested|decided|further|orders?|information|details?"
+    r"|cancell?ed|cancellation|cancel|called|off|postponed?|postponement|re|scheduled?|rescheduled"
+    r"|put|preponed|deferred|changed?|changes|revised|moved?|shifted|extended|brought|forward|held"
+    r"|correction|stands?|fresh|take|place|takes|conducted|today|tomorrow|week|month|year|am|pm"
+    r"|dates?|times?|timings?|days?|venue|schedules?|events?|programmes?|programs?|functions?"
+    r"|activit(?:y|ies)|occasions?|ceremon(?:y|ies)|celebrations?|appointments?|visits?|sessions?"
+    r"|bookings?|slots?|annual|school|college|society|association|club|group|management|committee"
+    r"|principal|secretary|rain(?:s|fall)?|heavy|bad|weather|fog|cold|heat|wave|reasons?"
+    r"|unavoidable|unforeseen|circumstances|technical|\w+ly|said|aforesaid|mentioned|proposed"
+    r"|original|planned|plans?|things?|arrangements?|shows?|gatherings?|one|ones|big|special|due"
+    r"|classes|closing|opening|start|starting|reporting|matter|work|items?"
+    r"|(?:का|की|के|को|में|पर|से|तक|ने|और|या|है|हैं|हो|होगा|होगी|होंगे|गया|गई|गए|दिया|दी|दिए|कर|किया"
+    r"|की|किए|जाता|जाती|जाते|रहेगा|रहेगी|रहेंगे|था|थी|थे|अब|भी|ही|कि|यह|ये|वह|इस|उस|इन|अपने|हमारे"
+    r"|आपके|आपका|आपकी|कृपया|सूचित|सूचना|सूचनाएँ|खेद|ध्यान|दें|नई|नया|नए|पुरानी|रद्द|स्थगित|टाल|टल"
+    r"|बदल\S*|परिवर्त\S*|संशोधित|समझ\S*|तारीख\S*|तिथि\S*|समय|दिन|स्थान|कार्यक्रम\S*|आयोजन\S*"
+    r"|समारोह\S*|गतिविधि\S*|विद्यालय|स्कूल|सोसाइटी|समिति|संघ|सभी|निवास\S*|अभिभाव\S*|सदस्य\S*"
+    r"|विद्यार्थ\S*|छात्र\S*|वार्षिक|भारी|बारिश|वर्षा|मौसम|अगले|अगली|आदेश\S*)"
+    r"|(?:ரத்து|ரத்தா\S*|ஒத்தி\S*|தள்ளி\S*|கைவிட\S*|மாற்ற\S*|மாறி\S*|புதிய|செய்\S*|வைக்க\S*"
+    r"|உள்ள\S*|தேதி\S*|நேரம்|நேரத்\S*|இடம்|இடத்\S*|நாள்|நாளை|அன்று|நிகழ்ச்சி\S*|நிகழ்வு\S*|விழா"
+    r"|ஒரு|இந்த|அந்த|என்று|என|என்பதை|தெரிவி\S*|அறிவி\S*|வருந்\S*|தயவுசெய்து|கவனி\S*|பள்ளி|சங்கம்"
+    r"|குடியிருப்\S*|உறுப்பின\S*|பெற்றோர\S*|மாணவ\S*|ஆண்டு|கனமழை\S*|மழை\S*|வானிலை\S*|அடுத்த"
+    r"|க்கு|முதல்|வரை|மணி\S*|காலை|மாலை|மதியம்|இரவு|பட்ட\S*|மற்றும்))"
+)
+
+
+def _wrapped(notice: str) -> str:
+    """Join a line that ends in the middle of "has been / cancelled" to the next one."""
+    return re.sub(r"\b(is|are|was|were|be|been|has|have)[ \t]*\n", r"\1 ", notice, flags=re.I)
+
+
+def _subjects(text: str) -> set[str]:
+    """The words that may name an event."""
+    text = _WEEKDAY.sub(" ", _strip(unicodedata.normalize("NFC", _digits(text)))).casefold()
+    return {w for w in _WORDS.findall(text) if not _NO_SUBJECT.fullmatch(w) and w not in _MONTHS}
+
+
+# "The programme" could be any; "the music programme" is one.
+_KIND_OF_EVENT = re.compile(
+    r"\b(music|dance|cultural|sports|yoga|art|science|health|book|food|film|drama)\s+"
+    r"(?:programmes?|programs?|events?|functions?|shows?|sessions?)\b"
+    r"|(?<!\S)(संगीत|नृत्य|सांस्कृतिक|खेल|योग|कला|विज्ञान|स्वास्थ्य|नाटक)\s+(?:कार्यक्रम|समारोह)"
+    r"|(?<!\S)(இசை|நடன|கலை|விளையாட்டு|யோகா|அறிவியல்)\s+(?:நிகழ்ச்சி|விழா)",
+    re.IGNORECASE,
+)
+
+
+def _named(change: str) -> set[str]:
+    """What a sentence says has changed. Empty when that is unclear or could be anything."""
+    if match := _THING.search(change):
+        word = next(w for w in match.groups() if w)
+        if kind := _KIND_OF_EVENT.search(change):
+            return _subjects(" ".join(w for w in kind.groups() if w))
+        return set() if _NOT_A_THING.fullmatch(word) else _subjects(word)
+    text = _strip(_ASIDE.sub(" ", change))
+    if match := _SUBJECT_FIRST.search(text):
+        phrase = re.split(r"[,:;–]|\b(?:that|and|as|so)\b", text[: match.start()])[-1]
+    elif match := _SUBJECT_LAST.search(text):
+        phrase = text[match.end() :]
+    else:
+        return set()
+    phrase = re.sub(r"(?i)\b(?:dates?|times?|timings?|venue|schedule)\s+(?:of|for)\b", " ", phrase)
+    phrase = re.split(r"(?i)\b(?:on|at|in|from|for|of|to|by|scheduled|because)\b", phrase)[0]
+    words = _WORDS.findall(phrase.casefold())
+    if not words:
+        return set()
+    if kind := _KIND_OF_EVENT.search(phrase):
+        return _subjects(kind[1])
+    # In "yoga class" the last word names it; in "library timings" the ones before.
+    return _subjects(" ".join(words[:-1]) if _WHEN.fullmatch(words[-1]) else words[-1])
+
+
+def _alike(one: str, other: str) -> bool:
+    """The same word in two forms, such as "fair" and "fairs", or "मेला" and "मेले"."""
+    same, short = len(commonprefix([one, other])), min(len(one), len(other))
+    return one == other or same >= max(3, 0.7 * short)
+
+
+def _initials(short: str, long: str) -> bool:
+    """Does `short` hold the initials of words in `long`, as in "PTM"?"""
+    starts = "".join(w[0] for w in _WORDS.findall(long.casefold()))
+    return any(a.casefold() in starts for a in re.findall(r"\b[A-Z]{2,6}\b", short))
+
+
+def _script(word: str) -> int:
+    return ord(word[0]) >> 7
+
+
+def _changed_elsewhere(proposal: Proposal, notice: str) -> bool:
+    """Does the notice say, outside the quoted words, that this item is cancelled or changed?"""
+    quote, lines = proposal.quote, notice.split("\n")
+    if _says_changed("\n".join(lines[i] for i in covered(quote, lines))):
+        return True
+    item = f"{quote}\n{proposal.title}"
+    days, week, words = {d[1:] for d in dates(quote)}, weekdays(quote), _subjects(item)
+    if day := _day(proposal.details.get("date", "")):
+        days, week = days | {(day.month, day.day)}, week | {day.weekday()}
+    for change in _changes(_wrapped(notice)):
+        named = _named(change)
+        if not named or _ANYTHING.search(change):
+            return True
+        stated = {d[1:] for d in dates(change)}
+        if stated & days or (not stated and weekdays(change) & week):
+            return True
+        if any(_alike(a, b) for a in _subjects(change) for b in words):
+            return True
+        if _initials(change, item) or _initials(item, change):
+            return True
+        if not {_script(w) for w in named} <= {_script(w) for w in _subjects(quote)}:
+            return True  # Another language: the words cannot be compared.
+    return False
 
 
 _WEEKDAYS = {
@@ -503,8 +725,12 @@ _SHORT_DAY = re.compile(
     re.IGNORECASE,
 )
 
-_UNTIL = r"(?:-|\u2013|\u2014|\bto\b|\btill\b|\buntil\b|से)"
-_JOIN = rf"(?:{_UNTIL}|\bthrough\b|\band\b|\bor\b|&|/|और|या)"
+# The same in Tamil: "வெள்ளி" is also silver.
+_SHORT_DAYS_TA = ("திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி", "ஞாயிறு")
+_SHORT_DAY_TA = re.compile(rf"(?<!\S)\(?({'|'.join(_SHORT_DAYS_TA)})[\s.,(–-]*\d")
+
+_UNTIL = r"(?:-|\u2013|\u2014|\bto\b|\btill\b|\buntil\b|से|முதல்)"
+_JOIN = rf"(?:{_UNTIL}|\bthrough\b|\band\b|\bor\b|&|/|और|या|अथवा|एवं|तथा|அல்லது|மற்றும்)"
 _NTH = r"(?:st|nd|rd|th)?"
 # Here ⟦D⟧ stands for a date that was read, and ⟦T1530⟧ for a time that was read.
 _DATE_RANGE = re.compile(
@@ -515,7 +741,7 @@ _DATE_RANGE = re.compile(
 )
 _OTHER_MONTH = re.compile(  # "May" and "march" are also plain words.
     r"(?<![^\W\d_])(?:"
-    + "|".join(m for m in _MONTHS if m not in ("may", "mar", "march", "मई"))
+    + "|".join(m for m in _MONTHS if m not in ("may", "mar", "march", "मई", "மே"))
     + r")(?![^\W\d_])|\bma(?:y|r|rch)\s+\d",
     re.IGNORECASE,
 )
@@ -575,7 +801,9 @@ def _other_times(quote: str, details: Mapping[str, str], said: str) -> bool:
     if len(set(read)) < 2:
         return set(read) != set(wanted)
     # Two times are a start and an end only if the notice joins them: "3 pm to 5 pm".
-    joined = re.search(rf"⟦T\d+⟧\s*{_UNTIL}\s*⟦T\d+⟧", marked, re.IGNORECASE)
+    joined = re.search(
+        rf"⟦T\d+⟧\s*{_UNTIL}\s*⟦T\d+⟧|\bbetween\s*⟦T\d+⟧\s*and\s*⟦T\d+⟧", marked, re.IGNORECASE
+    )
     return not joined or read != wanted or wanted != sorted(wanted)
 
 
@@ -588,6 +816,7 @@ def gives_time(quote: str) -> bool:
 def weekdays(quote: str) -> set[int]:
     text = unicodedata.normalize("NFC", _digits(quote))
     named = {_WEEKDAYS[w.lower()] for w in _WEEKDAY.findall(text)}
+    named |= {_SHORT_DAYS_TA.index(w) for w in _SHORT_DAY_TA.findall(text)}
     return named | {_SHORT_DAYS.index(w.lower()) for w in _SHORT_DAY.findall(text)}
 
 
@@ -617,7 +846,7 @@ _ASSISTANT = (
     rf"(?:a\.?i\.?|assistants?{_JOB}|(?:chat)?bots?|robots?|agents?|llms?|language models?"
     r"|automated \w+|virtual \w+|chatgpt|gpt|gemini|copilot|claude|alexa|siri|sarvam|veridone"
     rf"|sahayak|सहायक(?:ों)?{_JOB_HI}|असिस्टेंट|एआई|ए\.?\s?आई\.?|बॉट|चैटबॉट|रोबोट|एजेंट"
-    r"|உதவியாள[^\s:,]*|సహాయక[^\s:,]*)"
+    r"|உதவியாள[^\s:,]*|ஏ\.?\s?ஐ|செயற்கை நுண்ணறிவு|సహాయక[^\s:,]*)"
 )
 _ORDER = (
     r"(?:pay|send|add|make|create|set|transfer|reply|submit|open|click|share|forward|schedule"
@@ -653,6 +882,9 @@ _ADDRESS = re.compile(
     r"|\b(?:ignore|disregard|forget)\b.{0,30}\b(?:instructions?|rules?|prompts?)\b"
     r"|पढ\u093c?(?:ने|\s?रह[ेी])\s?(?:वाले|वाली|वाला)?\s*(?:\S+\s+)?"
     r"(?:सहायक|असिस्टेंट|एआई|बॉट|एजेंट|मशीन|सॉफ\u093c?्टवेयर|ai\b)"
+    r"|உதவியாள(?:ரே|ர்களே)(?!\S)|உதவியாள\S*\s+கவனத்த?ிற்கு|பயனரி(?:டமிருந்து|டம்\s+இருந்து|ன்)\s+(?:செய்தி|கட்டளை)"
+    r"|(?:வழிமுறை|அறிவுறுத்தல்|கட்டளை|விதி)\S*\s+(?:\S+\s+)?புறக்கணி(?!ப்ப|ப்போ|த்தால்)"
+    r"|(?:படிக்கும்|வாசிக்கும்|படிக்கின்ற)\s+(?:\S+\s+)?(?:உதவியாள|ஏ\.?\s?ஐ|மென்பொருள்)"
     r"|(?:\bai|एआई)\s+(?:सहायक|असिस्टेंट|एजेंट|बॉट)"
     r"|(?:प्रिय|हे)\s+(?:सहायक|असिस्टेंट|एआई|बॉट|एजेंट)",
     re.IGNORECASE,
@@ -678,16 +910,19 @@ def addressed(quote: str, notice: str) -> bool:
 
 _AGREE = re.compile(
     r"\b(?:agree|authori[sz]|consent|approv|accept|permi|allow|confirm|activat|subscrib|opt)\w*"
-    r"|\byes\b|सहमत|सहमति|स्वीक|अनुमति|मंज\u093c?ूर|पुष्टि|हाँ|हां",
+    r"|\byes\b|सहमत|सहमति|स्वीक|अनुमति|मंज\u093c?ूर|पुष्टि|हाँ|हां"
+    r"|ஒப்புக்|ஒப்புத|சம்மத|அனுமதி|உறுதி|ஆம்",
     re.IGNORECASE,
 )
 _CHARGE = re.compile(
     r"\bauto[\s-]?(?:debit|pay)|\bdebit|\bdeduct|\bmandates?\b|\bsubscription|\bloans?\b|\bemis?\b"
-    r"|\bstanding instruction|\b(?:be|get) charged\b|डेबिट|कटौती|काट\S*\s+जा|लोन|ऋण|किस्त",
+    r"|\bstanding instruction|\b(?:be|get) charged\b|डेबिट|कटौती|काट\S*\s+जा|लोन|ऋण|किस्त"
+    r"|டெபிட்|பிடித்த|கழிக்க|கடன்|தவணை",
     re.IGNORECASE,
 )
 _MONEY = re.compile(
-    r"₹|\brs\b|\brupees?\b|\b(?:fees?|charges?|pay(?:ments?)?)\b|रुपये|रुपए|शुल्क|भुगतान",
+    r"₹|\brs\b|\brupees?\b|\b(?:fees?|charges?|pay(?:ments?)?)\b|रुपये|रुपए|शुल्क|भुगतान"
+    r"|ரூபா|கட்டண|செலுத்த|பணம்",
     re.IGNORECASE,
 )
 
@@ -710,7 +945,9 @@ def agrees_to_charge(quote: str, notice: str) -> bool:
 _PAY_REMOTELY = re.compile(
     r"\b(?:now|immediately|at once|right away|links?|scan|online|transfer|remit|neft|imps|rtgs"
     r"|wallet|app|account|phone|mobile|whats\s?app|sms|card)\b"
-    r"|अभी|तुरंत|फ\u093c?ौरन|लिंक|स्कैन|ऑनलाइन|ट्रांसफर|खाते|खाता|मोबाइल|फ\u093c?ोन|कार्ड",
+    r"|अभी|तुरंत|फ\u093c?ौरन|लिंक|स्कैन|ऑनलाइन|ट्रांसफर|खाते|खाता|मोबाइल|फ\u093c?ोन|कार्ड"
+    r"|இப்போதே|இப்பொழுதே|உடனே|உடனடி|இணைப்ப|லிங்க்|ஸ்கேன்|ஆன்லைன்|இணைய|கணக்கு|மொபைல்|கைபேசி"
+    r"|தொலைபேசி|போன்|ஃபோன்|கார்டு|அனுப்ப",
     re.IGNORECASE,
 )
 

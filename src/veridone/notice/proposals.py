@@ -43,7 +43,8 @@ Reply with one JSON object and nothing else, no code fence:
 "question": "", "options": []}]}
 
 kind, one of:
-- calendar: an event to attend. details: date, and if the notice says so start, end, place.
+- calendar: an event to attend, or a day or hours when something is closed, off or will not \
+work. details: date, and if the notice says so start, end, place.
 - reminder: something the person must do by a date. A fee or bill that is due by a date is a \
 reminder, not pay: "Library fine of 40 rupees is due at the desk by 3 March 2027" is a reminder. \
 details: date (the due date).
