@@ -33,7 +33,7 @@ def test_parallel_requests_cannot_pass_the_cap_even_from_several_processes(tmp_p
         thread.start()
     for thread in threads:
         thread.join()
-    assert sorted(results) == ["limit_site"] * 19 + ["ok"] * 5
+    assert sorted(results) == ["crowded"] * 19 + ["ok"] * 5
     assert stores[0].spent() == 5.0
     for store in stores:
         store.close()
@@ -43,11 +43,24 @@ def test_a_settled_run_frees_what_it_did_not_use(tmp_path):
     store = Store(tmp_path / "web.db")
     limits = Limits(1000, 1000, daily_inr=1.5, total_inr=1000)
     use = reserve(store, limits=limits)
+    with pytest.raises(WebError) as told:  # Only a hold is in the way: not "come back tomorrow".
+        reserve(store, limits=limits)
+    assert told.value.code == "crowded"
+    store.settle(use, 0.2)
+    use = reserve(store, limits=limits)
+    assert store.spent() == pytest.approx(1.2)
+    store.settle(use, 0.9)
     with pytest.raises(WebError, match="spending limit"):
         reserve(store, limits=limits)
-    store.settle(use, 0.2)
-    reserve(store, limits=limits)
-    assert store.spent() == pytest.approx(1.2)
+
+
+def test_a_hold_left_by_a_crash_counts_as_spent_after_a_restart(tmp_path):
+    limits = Limits(1000, 1000, daily_inr=1.5, total_inr=1000)
+    reserve(Store(tmp_path / "web.db"), limits=limits)
+    again = Store(tmp_path / "web.db")
+    again.close_holds()
+    with pytest.raises(WebError, match="spending limit"):
+        reserve(again, limits=limits)
 
 
 def test_an_unsettled_hold_survives_a_restart(tmp_path):
@@ -62,7 +75,7 @@ def test_the_daily_cap_starts_again_but_the_total_does_not(tmp_path):
     store = Store(tmp_path / "web.db", clock=lambda: now[0])
     limits = Limits(1, 1000, daily_inr=1.0, total_inr=2.0)
     for _ in range(2):
-        reserve(store, limits=limits)
+        store.settle(reserve(store, limits=limits), 1.0)
         now[0] += 86_400
     with pytest.raises(WebError) as told:
         reserve(store, limits=limits)

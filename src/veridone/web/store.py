@@ -141,12 +141,20 @@ class Store:
                     429,
                 )
             if hold_inr > 0:
-                today, total = db.execute(
+                today, total, held = db.execute(
                     "SELECT COALESCE(SUM(CASE WHEN day = ? THEN inr END), 0), "
-                    "COALESCE(SUM(inr), 0) FROM spending",
+                    "COALESCE(SUM(inr), 0), "
+                    "COALESCE(SUM(CASE WHEN settled = 0 THEN inr END), 0) FROM spending",
                     (day,),
                 ).fetchone()
-                if today + hold_inr > limits.daily_inr or total + hold_inr > limits.total_inr:
+                over = max(today - limits.daily_inr, total - limits.total_inr) + hold_inr
+                if 0 < over <= held:  # Other visitors' open holds are in the way, for seconds.
+                    raise WebError(
+                        "crowded",
+                        "Several people are using this right now. Please try again in a minute.",
+                        503,
+                    )
+                if over > 0:
                     raise WebError(
                         "limit_site",
                         "This free site has reached its spending limit for now. "
@@ -169,6 +177,11 @@ class Store:
             if give_back:
                 db.execute("DELETE FROM uses WHERE id = ?", (use,))
 
+    def close_holds(self) -> None:
+        """After a restart nothing is running: what was held then counts as spent."""
+        with self._write() as db:
+            db.execute("UPDATE spending SET settled = 1")
+
     def used(self, session: str, kind: str) -> int:
         with self._lock:
             row = self._db.execute(
@@ -177,11 +190,13 @@ class Store:
             ).fetchone()
         return int(row[0])
 
-    def spent(self, day: str | None = None) -> float:
-        """Settled costs plus open holds, for one day or since the database was made."""
+    def spent(self, day: str | None = None, *, held: bool = True) -> float:
+        """Settled costs, for one day or since the database was made, and the open holds."""
         with self._lock:
             row = self._db.execute(
-                "SELECT COALESCE(SUM(inr), 0) FROM spending WHERE day = ? OR ? IS NULL", (day, day)
+                "SELECT COALESCE(SUM(inr), 0) FROM spending "
+                "WHERE (day = ? OR ? IS NULL) AND (settled = 1 OR ?)",
+                (day, day, held),
             ).fetchone()
         return float(row[0])
 

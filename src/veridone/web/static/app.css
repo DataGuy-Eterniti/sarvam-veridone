@@ -42,6 +42,7 @@ h1:focus,h3:focus{outline:none}
 .row{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
 .more{margin-top:.9rem;color:var(--soft)}#more{display:flex;flex-wrap:wrap;align-items:center;gap:0 1rem}
 .hint{font-size:.95rem;color:var(--soft)}
+.unchecked{max-width:72rem;margin:auto;padding:0 1.25rem 2rem}
 .alert:empty{display:none}
 .alert{margin-top:1.2rem;background:var(--sheet);border:1.5px solid var(--ink);border-radius:10px;padding:.95rem 1.05rem}
 .results .alert{margin:0 0 1.2rem}

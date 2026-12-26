@@ -328,8 +328,8 @@ def test_the_site_cap_holds_for_requests_that_arrive_together(site, clock):
     answers, held, left = asyncio.run(together())
     assert [a.status_code for a in answers].count(201) == 3
     refused = [a for a in answers if a.status_code != 201]
-    assert {code(a) for a in refused} == {"limit_site"} and len(refused) == 17
-    assert held == 3.0 and left == 0
+    assert {code(a) for a in refused} == {"crowded"} and len(refused) == 17
+    assert held == 3.0 and left in (4, 5)
 
 
 def test_the_total_budget_also_stops_the_site(make):
@@ -506,7 +506,7 @@ def test_the_school_notice_from_start_to_finish(make):
     client = make()
     run = wait(client, submit(client, text=SCHOOL_FILE.read_text(encoding="utf-8")).json()["id"])
     assert sorted(verdicts(run)) == ["ask", "do", "do", "do", "refuse", "refuse"]
-    assert run["notice"]["title"] == "Sunrise Public School"
+    assert run["notice"]["title"] == "Paper Kite School"
     assert "work" not in run["items"][0] and "allowed" not in run
     base = f"/api/runs/{run['id']}"
     question, event = first(run, "ask")["id"], first(run, "do", "calendar")["id"]

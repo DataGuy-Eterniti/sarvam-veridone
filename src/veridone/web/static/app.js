@@ -86,6 +86,7 @@ const WORDS = {
     e_limit_network: ["Your network has used its share for today.", "Many people can share one internet connection, so it has a daily limit too. The samples still work, and you can come back tomorrow."],
     e_limit_check: ["The safety check has reached its limit for today.", "Nothing was changed. Please try this again tomorrow."],
     e_bad_request: ["That could not be read.", "Please check what you entered and try again."],
+    e_crowded: ["Several people are using this right now.", "Please try again in a minute."],
     e_busy: ["This notice is not ready yet.", "Please wait a moment and try again."],
     e_server_error: ["Something went wrong on our side.", "Please try again."],
     e_interrupted: ["The work was interrupted before it finished.", "Please hand over the notice again."],
@@ -187,6 +188,7 @@ const WORDS = {
     e_limit_network: ["आपके नेटवर्क की आज की सीमा पूरी हो गई।", "एक इंटरनेट कनेक्शन कई लोग इस्तेमाल कर सकते हैं, इसलिए उसकी भी एक दैनिक सीमा है। नमूने अब भी चलेंगे, और आप कल फिर आ सकते हैं।"],
     e_limit_check: ["सुरक्षा जाँच की आज की सीमा पूरी हो गई।", "कुछ नहीं बदला गया। कृपया कल फिर कोशिश करें।"],
     e_bad_request: ["यह समझ में नहीं आया।", "कृपया जो लिखा है उसे देखें और फिर कोशिश करें।"],
+    e_crowded: ["इस समय कई लोग इसका इस्तेमाल कर रहे हैं।", "कृपया एक मिनट बाद फिर कोशिश करें।"],
     e_busy: ["यह नोटिस अभी तैयार नहीं है।", "कृपया थोड़ा रुककर फिर कोशिश करें।"],
     e_server_error: ["हमारी तरफ़ कुछ गड़बड़ हो गई।", "कृपया फिर कोशिश करें।"],
     e_interrupted: ["काम पूरा होने से पहले रुक गया।", "कृपया नोटिस फिर से दें।"],
@@ -313,7 +315,7 @@ function drawTrouble(box, code) {
   box.dataset.key = key;
   if (!code) return box.replaceChildren();
   const [head, text] = t(`e_${code}`);
-  const retry = last && ["network", "sarvam_unavailable", "unknown", "busy", "server_error", "interrupted"].includes(code);
+  const retry = last && ["network", "sarvam_unavailable", "unknown", "busy", "crowded", "server_error", "interrupted"].includes(code);
   const sample = firstSample() && !["bad_file", "too_long", "empty", "sample_limit"].includes(code);
   box.replaceChildren(el("h2", {}, head), el("p", {}, text),
     retry || sample ? el("div", { className: "row" },
@@ -738,6 +740,7 @@ function drawPage() {
   document.documentElement.lang = page;
   document.title = t("doc");
   for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
+  document.getElementById("unchecked").hidden = page !== "hi";
   for (const node of document.querySelectorAll("[data-ph]")) node.placeholder = t(node.dataset.ph);
   for (const node of document.querySelectorAll("[data-label]")) node.setAttribute("aria-label", t(node.dataset.label));
   $("lang").textContent = page === "hi" ? "English" : "हिन्दी";

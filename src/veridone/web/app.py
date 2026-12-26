@@ -326,6 +326,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         clean()
+        store.close_holds()
         for _id, document in store.documents():
             run = NoticeRun.model_validate_json(document)
             if run.state in ("reading", "working"):
@@ -398,8 +399,9 @@ def create_app(
     async def status(request: Request) -> dict[str, Any]:
         session = visitors.current(request)
         left = site.runs_per_visitor - (store.used(session, "run") if session else 0)
-        room = min(
-            site.daily_cap_inr - store.spent(store.day()), config.live_budget_inr - store.spent()
+        room = min(  # Open holds end in seconds, so they do not make the site look used up.
+            site.daily_cap_inr - store.spent(store.day(), held=False),
+            config.live_budget_inr - store.spent(held=False),
         )
         return {
             "mode": "live" if live() else "offline",
