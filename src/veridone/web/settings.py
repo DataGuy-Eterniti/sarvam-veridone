@@ -27,7 +27,7 @@ class WebSettings(BaseSettings):
     # Clearing cookies makes a new visitor, so addresses are limited too. Many Indian phones share
     # one address, which is why this is higher.
     runs_per_address: int = Field(default=20, ge=0)
-    # Spoken requests and spoken summaries, per visitor and day.
+    # Spoken requests and spoken summaries, per visitor and day. 0 hides both on the page.
     speech_per_visitor: int = Field(default=10, ge=0)
     speech_per_address: int = Field(default=40, ge=0)
     samples_per_address: int = Field(default=200, ge=0)

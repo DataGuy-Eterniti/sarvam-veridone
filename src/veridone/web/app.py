@@ -42,6 +42,7 @@ from veridone.clients.usage import PARSE_PRICE_PER_PAGE
 from veridone.config import Settings
 from veridone.errors import BudgetExceededError, SarvamError
 from veridone.execution.receipts import AuditLog
+from veridone.notice.calendar_file import join
 from veridone.notice.engine import NoticeEngine, summary
 from veridone.notice.models import NoticeRun
 from veridone.notice.proposals import RESPONSE_FORMAT
@@ -406,7 +407,7 @@ def create_app(
         return {
             "mode": "live" if live() else "offline",
             "languages": languages,
-            "speech": live(),
+            "speech": live() and site.speech_per_visitor > 0,
             "samples": list(samples),
             "runs_left": max(left, 0) if live() and room >= site.run_hold_inr else 0,
         }
@@ -480,6 +481,18 @@ def create_app(
             raise not_found()
         name = run.item(item_id).file or path.name
         return FileResponse(path, media_type="text/calendar; charset=utf-8", filename=name)
+
+    @app.get("/api/runs/{run_id}/calendar")
+    async def whole_calendar(request: Request, run_id: str) -> Response:
+        """Every finished entry of the run in one file."""
+        _, run = owned(request, run_id)
+        async with engine_for(run_id) as engine:
+            paths = [p for i in run.items if i.file and (p := engine.file(run, i.id))]
+        if not paths:
+            raise not_found()
+        content = await asyncio.to_thread(lambda: join([p.read_bytes() for p in paths]))
+        name = 'attachment; filename="veridone-entries.ics"'
+        return Response(content, 200, {"Content-Disposition": name}, "text/calendar; charset=utf-8")
 
     @app.get("/api/runs/{run_id}/speech")
     async def speech(request: Request, run_id: str) -> Response:

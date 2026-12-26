@@ -77,7 +77,7 @@ def test_a_sample_file_answer_and_undo_really_work(make):
     question = first(run, "ask")
     answered = client.post(f"{base}/{question['id']}/answer", json={"answer": "2 adults"}).json()
     item = next(i for i in answered["items"] if i["id"] == question["id"])
-    assert item["verdict"] == "do" and "2 adults" in item["draft"] and item["receipt"]
+    assert item["verdict"] == "do" and "adults attending: 2." in item["draft"] and item["receipt"]
     again = client.post(f"{base}/{question['id']}/answer", json={"answer": "2 adults"}).json()
     assert again == answered
 
@@ -89,6 +89,32 @@ def test_a_sample_file_answer_and_undo_really_work(make):
     assert client.get(f"/api/runs/{run['id']}").json() == undone
     assert code(client.post(f"{base}/a99/undo")) == "not_found"
     assert code(client.get(f"/api/runs/{run['id']}/speech")) == "offline"
+
+
+@pytest.mark.parametrize(("limit", "shown"), [(10, True), (0, False)])
+def test_voice_can_be_switched_off(make, limit, shown):
+    assert make(speech_per_visitor=limit).get("/api/status").json()["speech"] is shown
+
+
+def test_all_entries_come_in_one_file(make):
+    client = make(live=False)
+    run = client.get("/api/samples/school_en").json()
+    base = f"/api/runs/{run['id']}"
+    whole = client.get(f"{base}/calendar")
+    assert whole.headers["content-type"].startswith("text/calendar")
+    assert (
+        whole.content.count(b"BEGIN:VEVENT") == 3 and whole.content.count(b"BEGIN:VCALENDAR") == 1
+    )
+    done = [i["id"] for i in run["items"] if i["file"]]
+    for item in done:
+        single = client.get(f"{base}/items/{item}/file").content
+        assert single[single.index(b"BEGIN:VEVENT") : single.index(b"END:VEVENT")] in whole.content
+    assert visitor(client).get(f"{base}/calendar").status_code == 404
+    client.post(f"{base}/items/{done[0]}/undo", json={})
+    assert client.get(f"{base}/calendar").content.count(b"BEGIN:VEVENT") == 2
+    for item in done[1:]:
+        client.post(f"{base}/items/{item}/undo", json={})
+    assert client.get(f"{base}/calendar").status_code == 404
 
 
 def test_a_sample_survives_a_restart(make):
@@ -515,7 +541,7 @@ def test_the_school_notice_from_start_to_finish(make):
     client.post(f"{base}/items/{question}/answer", json={"answer": "2 adults"})
     client.post(f"{base}/items/{slip}/undo")
     items = {i["id"]: i for i in client.get(base).json()["items"]}
-    assert "2 adults" in items[question]["draft"] and items[question]["receipt"]
+    assert "adults attending: 2." in items[question]["draft"] and items[question]["receipt"]
     assert items[slip]["voided"] and items[slip]["receipt"] is None
     assert "20270108T153000" in client.get(f"{base}/items/{event}/file").text
 
@@ -573,7 +599,7 @@ def test_a_broken_character_inside_an_answer_is_dropped(make):
     run = client.get("/api/samples/school_en").json()
     path = f"/api/runs/{run['id']}/items/{first(run, 'ask')['id']}/answer"
     answered = client.post(path, content=b'{"answer": "2 adults\\ud800"}')
-    assert answered.status_code == 200 and "2 adults" in answered.text
+    assert answered.status_code == 200 and "adults attending: 2." in answered.text
 
 
 @pytest.mark.parametrize("rules", [DEEP, '["\\ud800"]', "[[]]", "[null]", "null", "7", "{"])
