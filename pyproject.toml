@@ -33,7 +33,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "veridone.api" = ["static/*"]
-"veridone.web" = ["static/**/*", "samples/*"]
+"veridone.web" = ["static/**/*", "samples/*", "samples/voice/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
