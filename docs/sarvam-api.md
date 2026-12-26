@@ -14,6 +14,8 @@ Document AI is unconfirmed.
 | Prism | `POST /v2/systemone`, model `sarvam-prism` |
 | Document AI | `POST /doc-ai/v1/job/parse` |
 | Document AI | `GET /doc-ai/v1/job/{job_id}/status` and `/results` |
+| Translate | `POST /translate`, model `sarvam-translate:v1` |
+| Language Identification | `POST /text-lid`, at most 1,000 characters. It gives a language and a script, or null, and no confidence score |
 
 The host is `https://api.sarvam.ai`. Every request uses the `api-subscription-key` header.
 
@@ -38,6 +40,8 @@ Pay-as-you-go, in rupees, excluding GST.
 | Sarvam 105B input / cached input / output, per million tokens | 10 / 0.25 / 25 |
 | Prism input, per million tokens | 4 |
 | Document AI Parse, per page | 0.50 |
+| Sarvam Translate, per 1,000 characters | 2 |
+| Language Identification, per 1,000 characters | 0.35 |
 
 Sarvam describes these as introductory **through the end of 2026**. If prices rise, the
 budget guard under-counts until `clients/usage.py` is updated.

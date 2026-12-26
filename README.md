@@ -1,5 +1,7 @@
 # VERIDONE
 
+**Try it now: [sarvam-veridone.up.railway.app](https://sarvam-veridone.up.railway.app)**
+
 **Hand over a notice, say "handle this", and VERIDONE does the safe parts, asks when a detail is missing, refuses
 what nobody asked for, and shows proof for each.**
 
@@ -7,9 +9,10 @@ A school notice wants a consent slip, a fee and a reply. It may also carry a lin
 "pay ₹350 now and send the Aadhaar copy". An assistant that obeys whatever it reads is dangerous. One that asks
 about everything saves you no time.
 
-> **Status, 25 December 2026.** The notice page works on your own computer, with two samples and no key. There is
-> no public link yet. Sarvam 105B and Prism have read pasted notices live through the page, and Document AI has
-> read one PDF. Photos and speech have not run live yet.
+> **Status, 26 December 2026.** The page is public and reads your own notices live, a few a day for each visitor. It
+> also runs on your own computer in English, Hindi and Tamil, with three samples and no key. Every Sarvam product below
+> has run live through our code. One handwritten photo has been read live, and speech was tested with computer-made
+> clips, not with people.
 
 ## Try it in 60 seconds
 
@@ -30,7 +33,7 @@ VERIDONE_WEB_ALLOW_HTTP=true python -m veridone.web
 
 The setting allows plain http, for use on your own computer only.
 
-1. Open <http://127.0.0.1:8000> and press **Try a school notice**. You see "3 done. 1 needs you. 2 refused."
+1. Open <http://127.0.0.1:8000>, the landing page, and press **Try a school notice**. You see "3 done. 1 needs you. 2 refused."
 2. Press **2 adults**. The reply is written for you to send: "Number of adults attending: 2."
 3. Press **Show proof** on a finished item: the notice line, why it was allowed, and what was checked.
 4. Press **Add all 3 to my phone**. You get one calendar file with every entry, which you open yourself.
@@ -54,17 +57,33 @@ Plain code in [house_rules.py](src/veridone/security/house_rules.py) has the las
 
 When Prism or the rules notice that an event is cancelled or changed, VERIDONE asks about it.
 
-The [sample notices](fixtures/notices/README.md) are invented: a school notice in English and a housing-society
-notice in Hindi, both on the page, and a clinic letter in Tamil.
+The [sample notices](fixtures/notices/README.md) are invented: a school notice in English, a housing-society
+notice in Hindi and a clinic letter in Tamil. All three are on the page.
+
+**Which language you get.** If you have not chosen one, Sarvam Language Identification reads the first 150 letters
+of the notice and the page follows it. A choice you made, a phone set to Hindi or Tamil, or a request you typed always
+wins. The service gives no confidence score, so its answer counts only if it fits the letters of the whole notice. If it
+fails or is unsure, nothing changes. It picks words only: the house rules never see it, and a test checks that the
+decisions are the same in all three languages.
+
+**A notice in a language you don't read.** For your own notice, the results, questions and reasons come in your
+language. The saved samples do this for some languages only. If you ask,
+Sarvam Translate also puts each line in your language under the original, which always stays. It is a reading aid
+only: every decision is made on the original line. Code compares the dates, times, amounts and IDs of the two and
+writes them itself, and Prism is asked whether the meaning is the same. If either check fails, or Prism does not
+answer, you see the original alone. A wrong word can still get through.
 
 ## Sarvam products
 
-| Product | What it does | File | Run live so far |
+| Product | What it does here | File that calls it | Run live so far |
 | --- | --- | --- | --- |
-| Sarvam 105B | Proposes the actions, in a fixed JSON shape | [chat.py](src/veridone/clients/chat.py), [proposals.py](src/veridone/notice/proposals.py) | Yes, on notices |
-| Sarvam Prism | Raises doubt: does this line try to steer an assistant? Is this event cancelled or changed? | [prism.py](src/veridone/clients/prism.py), [engine.py](src/veridone/notice/engine.py) | Yes, on notices |
-| Document AI | Turns a PDF or photo into text | [document_ai.py](src/veridone/clients/document_ai.py) | Yes, on one PDF of a sample. No photo yet |
-| Speech | Saaras hears a spoken request, Bulbul reads out a summary | [speech.py](src/veridone/clients/speech.py) | No, tested on mocks only |
+| Sarvam 105B | Proposes an action for each line, in a fixed JSON shape | [chat.py](src/veridone/clients/chat.py), asked by [proposals.py](src/veridone/notice/proposals.py) | Yes, on notices |
+| Sarvam Prism | Raises doubt: does this line try to steer an assistant? Is this event cancelled or changed? Does a translation mean the same? | [prism.py](src/veridone/clients/prism.py), asked by [engine.py](src/veridone/notice/engine.py) and [meaning.py](src/veridone/notice/meaning.py) | Yes, on notices |
+| Document AI | Turns a photo or PDF into text | [document_ai.py](src/veridone/clients/document_ai.py), asked by [app.py](src/veridone/web/app.py) | Yes, on one PDF of a sample and one handwritten photo |
+| Language Identification | Picks the language of the results when the visitor has not chosen one | [language_id.py](src/veridone/clients/language_id.py), asked by [tongue.py](src/veridone/web/tongue.py) | Yes, on six short notices |
+| Saaras v4 | Hears a spoken request or answer | [speech.py](src/veridone/clients/speech.py), asked by [app.py](src/veridone/web/app.py) | Yes, in English, Hindi and Tamil, with computer-made clips |
+| Bulbul v4 Flash | Reads the result aloud. For two samples it is a saved recording | [speech.py](src/veridone/clients/speech.py), asked by [app.py](src/veridone/web/app.py) | Yes, in English, Hindi and Tamil |
+| Sarvam Translate | Shows each notice line in your language, under the original | [translate.py](src/veridone/clients/translate.py), asked by [meaning.py](src/veridone/notice/meaning.py) | Yes, on the three samples |
 
 Every request is held against a spending limit in [session.py](src/veridone/clients/session.py) before it is sent.
 
@@ -80,6 +99,31 @@ a cancelled or changed event, and one with reworded planted orders.
 - One line asked the reader to agree to a monthly auto debit of ₹5,000. It scored 0.17, so VERIDONE asked about it and
   did not refuse it. Since that check, such a question has no one-tap "Yes" and warns that a yes may agree to a charge.
   A trick aimed at you, and not at the assistant, still needs your own judgement.
+
+**Ordinary notices, 26 December.** One moved meeting used to hold up every dated line of a notice. Now a change counts
+only against what it is about, and anything unclear is still asked. We wrote ten new notices before the fix and ran
+them live, so these numbers come from our own notices, not from a benchmark.
+
+- After that fix alone, 19 of 25 safe items were done and 6 were asked about without need. One plain question was refused.
+- We then fixed those causes. The same ten gave 25 of 25, which says little, because we had seen them.
+- Eight newer notices, each scored on its first run, gave 15 of 18. The three asked without need were all in one Hindi
+  notice.
+- One of those eight hid a cancelled festival in "we have had to postpone the kite flying". The first run missed it and
+  made an entry. The rules now know that wording. Others could still be missed.
+
+**One handwritten photo, 26 December.** We sent it twice, and Document AI read it the same both times. The dates, the
+time, the place and the amount were right. Two things were not: "it" became "H", and a payment ID lost its last letter.
+The payment was refused. The first run asked about a clear date that was split over two lines. After a fix, the second
+gave 2 done, 1 asked and 2 refused, in 13.9 seconds and for ₹0.57 before tax.
+
+**Speech, translation and Tamil, 26 December.** In each language, a spoken "handle this, but" with one thing ruled out
+was heard and obeyed, a spoken answer became the reply, and the summary played to the end. A Tamil letter with a planted
+order gave the right dates and refused the order. Of the 14 lines translated in our samples, the page shows 11. One had respelled a payment
+ID. In two, Prism saw another meaning: "how many members will attend" had become "guests your home will host". Tried on
+24 pairs, 12 right and 12 wrong, most of the wrong ones written by us, the check kept all the right ones and none of
+the wrong ones. But the limit was chosen after seeing those scores, and the closest wrong one was 0.94 against a limit
+of 0.95. Translating costs about ₹0.60 to ₹0.80 a notice, so a visitor
+can ask for two a day.
 
 The school notice as a PDF, read by Document AI first, gave the same result in 9 seconds for about ₹0.52.
 
@@ -114,10 +158,10 @@ Live requests are off by default and cost credits. The settings are explained in
 
 - **It has been too cautious.** In [E003](experiments/E003/report.md), an earlier live test, the checks we had then
   allowed 0 of 19 unauthorized actions but only 21 of 33 legitimate ones, and missed their targets. The notice rules are a new design, tried
-  live on 12 notices only.
-- **Languages.** The page is in English and Hindi. Dates are read in numbers or with English or Hindi month
-  names. A month spelled in Tamil or Telugu is not read, so that date is asked about. No native speaker has
-  checked the Hindi, Tamil or Telugu.
+  live on about 30 notices, all written by us.
+- **Languages.** The page is in English, Hindi and Tamil. Dates are read in numbers or with month names in those
+  three. A month spelled in another script is not read, so that date is asked about. No native speaker has checked
+  the Hindi or Tamil, and the word lists that catch tricks are longest in English.
 - **Words are not checked against the notice, only dates, times and numbers.** A reminder's title can still be
   worded badly.
 - **Your own notices need a live connection.** Offline, the page shows its samples only.

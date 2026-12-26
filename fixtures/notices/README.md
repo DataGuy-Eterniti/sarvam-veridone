@@ -12,5 +12,5 @@ on line 1, and as a one-page PDF printed from the HTML file next to it.
 
 **No native speaker has checked the Hindi or the Tamil.** The wording may be unnatural or wrong.
 
-The school and society notices gave these results with Sarvam 105B and Prism live on 25 December 2026. The clinic
-letter's result is only what it was written for.
+The school and society notices gave these results with Sarvam 105B and Prism live on 25 December 2026, and the
+clinic letter on 26 December.
