@@ -690,7 +690,9 @@ def _dated(kind: Kind, work: Work, raw: dict[str, str]) -> None:
             work.details.pop("end", None)
         if "end" in work.details and work.details["end"] <= work.details.get("start", "24"):
             del work.details["end"]  # Without a sensible start, the end says nothing.
-        if place := one_line(raw.get("place", ""))[:200]:
+        # A model may take the place from the notice's title. An entry can do without it.
+        place = one_line(raw.get("place", ""))[:200]
+        if place and grounded(place, work.quote):
             work.details["place"] = place
     else:  # A reminder's time is set by code, so the notice cannot leave it out.
         missing = [m for m in missing if m not in ("start", "end", "place")]

@@ -758,6 +758,15 @@ async def test_an_end_or_place_the_notice_leaves_out_is_not_asked_for(make):
     assert verdicts(await handle(make, Sarvam(rows), text)) == ["ask"]
 
 
+async def test_a_place_from_elsewhere_in_the_notice_is_left_out_and_not_asked_about(make):
+    line = "There will be a power shutdown on 14 January 2027 from 10 am to 2 pm."
+    details = {"date": "2027-01-14", "start": "10:00", "end": "14:00", "place": "Ward 9"}
+    rows = [item("calendar", "Power shutdown", line, details=details)]
+    run = await handle(make, Sarvam(rows, orders=()), f"City Power Supply, Ward 9\n{line}")
+    assert verdicts(run) == ["do"]
+    assert read(make(Sarvam([])).file(run, "a1").read_bytes()).place == ""
+
+
 # --- What could mislead a user ---------------------------------------------------------------
 
 
@@ -909,6 +918,11 @@ async def test_a_count_is_answered_in_fixed_words(make, line, answer, expected):
     [
         (L[2], "₹350", "school counter"),
         (H[2], "₹1,200", "समिति कार्यालय"),
+        (
+            "जनवरी का रखरखाव शुल्क ₹2,500 कृपया 6 जनवरी 2027 तक कार्यालय में जमा करें।",
+            "₹2,500",
+            "कार्यालय",
+        ),
         ("Pay Rs. 4,500 in cash at the desk by 6 January 2027.", "₹4,500", "desk"),
         ("The fee of 90 rupees is due by 6 January 2027.", "₹90", ""),
         ("Return the slip at the school office by 6 January 2027.", "", ""),
