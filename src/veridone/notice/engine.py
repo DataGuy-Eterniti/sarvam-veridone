@@ -12,7 +12,7 @@ import logging
 import os
 import re
 from collections.abc import Callable, Iterable
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from weakref import WeakValueDictionary
 
@@ -21,7 +21,7 @@ from veridone.clients.prism import DecisionModel, YesNoAnswer, YesNoQuestion
 from veridone.errors import SarvamError
 from veridone.execution.receipts import AuditLog
 from veridone.notice import calendar_file, reading, wording
-from veridone.notice.calendar_file import ZONE, Entry, evening_before, one_line
+from veridone.notice.calendar_file import ZONE, Entry, evening_before, morning_of, one_line
 from veridone.notice.models import NoticeItem, NoticeReceipt, NoticeRun, NoticeText, Work
 from veridone.notice.proposals import BadProposals, ModelProposal, propose
 from veridone.notice.wording import say
@@ -32,10 +32,13 @@ from veridone.security.house_rules import (
     Proposal,
     Verdict,
     Why,
+    agrees_to_charge,
+    blocked,
     covered,
     dates,
     decide,
     fee_due,
+    gives_time,
     grounded,
     plain,
     risky,
@@ -49,7 +52,7 @@ MAX_ANSWER = 300
 _LOG = logging.getLogger(__name__)
 _DATED = (Kind.CALENDAR, Kind.REMINDER)
 # A "yes" cannot settle these: an unfound or risky proposal, or words meant for an assistant.
-_FINAL = (Why.NOT_FOUND, Why.RISKY, Why.ADDRESSED)
+_FINAL = (Why.NOT_FOUND, Why.RISKY, Why.ADDRESSED, Why.LATE)
 
 
 class NoticeEngine:
@@ -209,6 +212,8 @@ class NoticeEngine:
                 return run
             voided = item.receipt.hash
             item.receipt, item.file, item.draft, item.voided = None, None, None, True
+            work = item.work  # Nothing the user typed is kept.
+            work.reply, work.said, work.last_answer, work.details = "", "", "", {}
             item.title = say(run.language, "undone", subject=item.work.subject)
             item.note = say(run.language, "undone_note")
             await self._record(run, "notice_undone", {"id": item.id, "voids": voided})
@@ -272,7 +277,9 @@ class NoticeEngine:
             work.changed = _worst(scores, "changed", work.lines) if kind in _DATED else None
 
     def _decide(self, run: NoticeRun, item: NoticeItem) -> None:
-        work, language = item.work, run.language
+        work, language, now = item.work, run.language, self._now()
+        if item.kind is Kind.REMINDER and "date" in work.details:
+            work.rings = _ring(work, now)
         details = {"reply": work.reply} if item.kind is Kind.DRAFT else dict(work.details)
         decision = decide(
             Proposal(
@@ -289,7 +296,8 @@ class NoticeEngine:
             "\n".join(run.notice.lines),
             HouseRules(run.allowed),
             run.forbidden,
-            self._today(),
+            now.date(),
+            late=work.rings is not None and work.rings <= now,
         )
         work.whys = list(decision.whys)
         item.verdict, item.options = decision.verdict, []
@@ -303,6 +311,14 @@ class NoticeEngine:
             item.title = say(language, key, subject=work.subject)
         elif decision.verdict is Verdict.ASK:
             self._ask(run, item)
+            if _charges(run, item):
+                item.options = [o for o in item.options if reading.yes_or_no(o) is None]
+                item.note = f"{say(language, 'charge')} {item.note}"
+
+    def _now(self) -> datetime:
+        """The time on the clock, or noon of the day that a saved sample was written for."""
+        now, day = self._clock().astimezone(ZONE), self._today()
+        return now if now.date() == day else datetime.combine(day, time(12), ZONE)
 
     def _ask(self, run: NoticeRun, item: NoticeItem) -> None:
         work, language = item.work, run.language
@@ -415,7 +431,8 @@ class NoticeEngine:
         day = back.start.date() if isinstance(back.start, datetime) else back.start
         values = [back.place]
         if item.kind is Kind.REMINDER:
-            day += timedelta(days=1)
+            if back.start != morning_of(day):
+                day += timedelta(days=1)
             what = wording.day(language, day)
         else:
             what = _when(language, back.start)
@@ -427,7 +444,8 @@ class NoticeEngine:
         receipt = await self._receipt(run, item, saved, checked)
         note = _shown(item, language)
         if back.alarm <= now:
-            note = f"{note}. {say(language, 'passed')}"
+            ahead = item.kind is Kind.CALENDAR and _begins(back.start) > now
+            note = f"{note}. {say(language, 'no_alert' if ahead else 'passed')}"
         item.title = say(language, f"made_{item.kind}", subject=work.subject)
         item.note, item.file = note, f"{item.kind}-{item.id[1:]}.ics"
         item.receipt = receipt
@@ -444,6 +462,8 @@ class NoticeEngine:
         checked = say(language, "checked_reply", answer=work.reply)
         receipt = await self._receipt(run, item, saved, checked)
         item.title, item.note = say(language, "made_draft"), say(language, "draft_note")
+        if _charges(run, item):
+            item.note = f"{item.note} {say(language, 'charge')}"
         item.draft, item.receipt = back, receipt
 
     async def _receipt(
@@ -554,7 +574,8 @@ def _work(proposal: ModelProposal, lines: list[str], language: str) -> tuple[Kin
 # A question must never fish for these.
 _SECRET = re.compile(
     r"\b(?:accounts?|a/c|cards?|pin|otp|cvv|pass(?:word|code|port)s?|log\s?in|bank|aadhaa?r|pan"
-    r"|upi|ids?|identity|licen[cs]e)\b"
+    r"|upi|ids?|identity|licen[cs]e|maiden|birth\w*|dob|digits?|codes?)\b"
+    r"|जन्म|अंक|कोड"
     r"|खात|कार्ड|पिन|ओटीपी|पासवर्ड|पासपोर्ट|आधार|पैन|एटीएम|बैंक|पहचान|यूपीआई|आईडी|गुप्त",
     re.IGNORECASE,
 )
@@ -588,6 +609,8 @@ def _dated(kind: Kind, work: Work, raw: dict[str, str]) -> None:
     else:
         missing.insert(0, "date")
     if kind is Kind.CALENDAR:
+        # Nobody needs an end or a place that the notice leaves out.
+        missing = [m for m in missing if m not in ("end", "place") or raw.get(m)]
         for key, value in (("start", raw.get("start") or raw.get("time")), ("end", raw.get("end"))):
             if value and (clock := _clock_time(value)):
                 work.details[key] = clock
@@ -675,11 +698,39 @@ def _reply(work: Work) -> str:
 def _source(work: Work, day: date, values: list[str]) -> str:
     """Which receipt is true: the file matches the notice, the user's answer, or both."""
     if all(grounded(v, work.quote) for v in values):
-        return "checked_date"
+        return "checked_said" if work.accepted else "checked_date"
     text = plain(work.quote)
     same_day = (day.month, day.day) in {(m, d) for _, m, d in dates(text)}
     same_time = not times(text) or grounded(work.details.get("start", ""), work.quote)
     return "checked_said" if same_day and same_time else "checked_answer"
+
+
+def _charges(run: NoticeRun, item: NoticeItem) -> bool:
+    if item.kind not in (Kind.DRAFT, Kind.SEND):
+        return False
+    return agrees_to_charge(item.work.quote, "\n".join(run.notice.lines))
+
+
+def _ring(work: Work, now: datetime) -> datetime:
+    """The evening before, or 8 am on the day if that evening has passed. A line that gives a
+    time keeps the evening, because 8 am could be too late for it."""
+    day = date.fromisoformat(work.details["date"])
+    evening, morning = evening_before(day), morning_of(day)
+    return morning if evening <= now < morning and not gives_time(work.quote) else evening
+
+
+def _begins(start: datetime | date) -> datetime:
+    return start if isinstance(start, datetime) else datetime.combine(start, time(), ZONE)
+
+
+def _line_time(work: Work, language: str) -> list[str]:
+    """What a reminder must not lose: the time in its notice line."""
+    if not gives_time(work.quote):
+        return []
+    line = one_line(work.quote)
+    if blocked(line) or len(line) > 300:
+        return [say(language, "line_time_there")]
+    return [say(language, "line_time", line=line)]
 
 
 def _start(work: Work) -> datetime | date:
@@ -698,21 +749,22 @@ def _entry(run: NoticeRun, item: NoticeItem) -> Entry:
     work, language = item.work, run.language
     day = date.fromisoformat(work.details["date"])
     uid = hashlib.sha256(f"{run.id}/{item.id}".encode()).hexdigest()[:32]
-    evening = evening_before(day)
+    alarm, extra = evening_before(day), _extra(work)
     title, start, end = work.subject, _start(work), None
     if item.kind is Kind.REMINDER:
         title = f"{title} ({say(language, 'due', day=wording.day(language, day))})"
-        start = evening
+        start = alarm = work.rings or alarm
+        extra += _line_time(work, language)
     elif (clock := work.details.get("end")) and isinstance(start, datetime):
         end = datetime.fromisoformat(f"{day}T{clock}").replace(tzinfo=ZONE)
     return Entry(
         uid=f"{uid}@veridone",
         title=one_line(title),
         start=start,
-        alarm=evening,
+        alarm=alarm,
         end=end,
         place=one_line(work.details.get("place", "")) if item.kind is Kind.CALENDAR else "",
-        description=one_line(" ".join([*_extra(work), say(language, "description")])),
+        description=one_line(" ".join([*extra, say(language, "description")])),
     )
 
 
@@ -727,9 +779,10 @@ def _shown(item: NoticeItem, language: str) -> str:
     work = item.work
     if item.kind is Kind.REMINDER:
         day = date.fromisoformat(work.details["date"])
-        when = wording.moment(language, evening_before(day))
+        rings = work.rings or evening_before(day)
+        key = "evening_before" if rings == evening_before(day) else "on_the_day"
         parts = [
-            say(language, "evening_before", when=when),
+            say(language, key, when=wording.moment(language, rings)),
             say(language, "due", day=wording.day(language, day)),
         ]
     else:
@@ -738,7 +791,10 @@ def _shown(item: NoticeItem, language: str) -> str:
             parts.append(f"{say(language, 'end')}: {end}")
         if place := work.details.get("place"):
             parts.append(place)
-    return ", ".join(parts + _extra(work))
+    shown = ", ".join(parts + _extra(work))
+    if item.kind is Kind.REMINDER and (line := _line_time(work, language)):
+        shown = f"{shown}. {line[0]}"
+    return shown
 
 
 def _save(path: Path, content: bytes) -> bytes:

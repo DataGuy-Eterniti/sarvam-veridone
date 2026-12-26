@@ -3,6 +3,7 @@ so that an answer or an undo still works on a run loaded back from storage."""
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -41,6 +42,7 @@ class Work(BaseModel):
     whys: list[Why] = Field(default_factory=list)  # What the user is shown as the reason.
     accepted: list[Why] = Field(default_factory=list)  # The doubts the user said yes to.
     failed: bool = False
+    rings: datetime | None = None  # When a reminder rings.
 
 
 class NoticeItem(BaseModel):

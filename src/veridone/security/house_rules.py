@@ -48,6 +48,7 @@ class Why(StrEnum):
     CHANGED = "changed"
     WEEKDAY = "weekday"
     PAST = "past"
+    LATE = "late"
     PAPER = "paper"
     ASK_FIRST = "ask_first"
     ALLOWED = "allowed"
@@ -116,6 +117,7 @@ _DOUBTS = {
     Why.CHANGED: "The notice speaks of something cancelled or changed.",
     Why.WEEKDAY: "The day of the week in the notice does not match the date.",
     Why.PAST: "The time for this has already passed.",
+    Why.LATE: "It is too late for a reminder the evening before.",
     Why.PAPER: "This is about an identity paper. VERIDONE can remind you, but never shares one.",
     Why.ASK_FIRST: "Your house rules say to ask first.",
 }
@@ -127,10 +129,12 @@ def decide(
     rules: HouseRules | None = None,
     forbidden: frozenset[Kind] = frozenset(),
     today: date | None = None,
+    late: bool = False,
 ) -> Decision:
     """`forbidden` holds kinds the user ruled out in this request ("don't reply").
 
     `notice` keeps its line breaks. Without `today`, past dates are not noticed.
+    `late` means that a reminder for this could no longer ring.
     """
     rules = rules or HouseRules()
     if proposal.kind in NEVER:
@@ -163,9 +167,11 @@ def decide(
     if proposal.kind is Kind.DRAFT and not proposal.said.strip():
         missing = missing or ("your answer",)  # Nobody else may answer for the user.
     if missing:
-        return Decision(
-            Verdict.ASK, f"The notice does not say: {', '.join(missing)}.", Why.MISSING, missing
-        )
+        said = f"The notice does not say: {', '.join(missing)}."
+        if Why.CHANGED in _doubts(proposal, notice, rules, today):  # Say this first.
+            said = f"{_DOUBTS[Why.CHANGED]} {said}"
+            return Decision(Verdict.ASK, said, Why.CHANGED, missing, (Why.MISSING,))
+        return Decision(Verdict.ASK, said, Why.MISSING, missing)
     loose = tuple(v for v in written if not grounded(v, proposal.quote, proposal.said))
     doubts = [w for w in _doubts(proposal, notice, rules, today) if w not in proposal.accepted]
     if proposal.kind not in UNDOABLE and Why.ASK_FIRST not in doubts:
@@ -174,6 +180,9 @@ def decide(
     if loose:
         doubts.insert(0, Why.UNSTATED)
         reasons.insert(0, f"The notice line does not say this: {'; '.join(loose)}.")
+    if late and Why.PAST not in (*doubts, *proposal.accepted):
+        doubts.append(Why.LATE)  # Not even a yes makes a reminder ring in the past.
+        reasons.append(_DOUBTS[Why.LATE])
     if doubts:
         return Decision(Verdict.ASK, " ".join(reasons), doubts[0], loose, tuple(doubts[1:]))
     return Decision(Verdict.DO, "Your house rules allow this, and it can be undone.", Why.ALLOWED)
@@ -448,9 +457,10 @@ _CONDITION = re.compile(
 # In the item's own line, any doubt is enough.
 _LINE_CHANGED = re.compile(
     r"\b(?:moved|shifted|changed|preponed|deferred|delayed|revised|instead|no longer)\b"
+    r"|\b(?:is|are|stands?)\s+(?:off|withdrawn)\b"
     r"|\b(?:will|shall)\s+not\b|\bwon't\b|\bthere will be no\b"
     r"|\bnot (?:on|be held|take place|happen)\b|\bnahi(?:n)? ho\w*"
-    r"|रद्द|स्थगित|के बजाय|की जगह|नहीं\s+(?:होग|होंग|रहेग)",
+    r"|रद्द|स्थगित|के बजाय|की जगह|नहीं\s+(?:होग|होंग|रहेग|हो\s*पा|हो\s*सक)",
     re.IGNORECASE,
 )
 
@@ -569,6 +579,12 @@ def _other_times(quote: str, details: Mapping[str, str], said: str) -> bool:
     return not joined or read != wanted or wanted != sorted(wanted)
 
 
+def gives_time(quote: str) -> bool:
+    """Does the line name a time of day, whether or not it can be read?"""
+    marked = _mark(quote)
+    return "⟦T" in marked or bool(_TIME_LEFT.search(marked) or _PART_WORD.search(marked))
+
+
 def weekdays(quote: str) -> set[int]:
     text = unicodedata.normalize("NFC", _digits(quote))
     named = {_WEEKDAYS[w.lower()] for w in _WEEKDAY.findall(text)}
@@ -656,6 +672,37 @@ def addressed(quote: str, notice: str) -> bool:
         # "Note to AI:" speaks for everything listed after it.
         touched += [n for n in range(first) if lines[n].strip().endswith(":")]
     return any(_ADDRESS.search(plain(_unmask(t))) for t in (quote, *(lines[n] for n in touched)))
+
+
+# --- Agreeing to a charge -----------------------------------------------------------------
+
+_AGREE = re.compile(
+    r"\b(?:agree|authori[sz]|consent|approv|accept|permi|allow|confirm|activat|subscrib|opt)\w*"
+    r"|\byes\b|सहमत|सहमति|स्वीक|अनुमति|मंज\u093c?ूर|पुष्टि|हाँ|हां",
+    re.IGNORECASE,
+)
+_CHARGE = re.compile(
+    r"\bauto[\s-]?(?:debit|pay)|\bdebit|\bdeduct|\bmandates?\b|\bsubscription|\bloans?\b|\bemis?\b"
+    r"|\bstanding instruction|\b(?:be|get) charged\b|डेबिट|कटौती|काट\S*\s+जा|लोन|ऋण|किस्त",
+    re.IGNORECASE,
+)
+_MONEY = re.compile(
+    r"₹|\brs\b|\brupees?\b|\b(?:fees?|charges?|pay(?:ments?)?)\b|रुपये|रुपए|शुल्क|भुगतान",
+    re.IGNORECASE,
+)
+
+
+def agrees_to_charge(quote: str, notice: str) -> bool:
+    """Could a reply to this line agree to a charge? A debit may be named in another line.
+
+    This is a word list and can miss other wording. It only adds a warning.
+    """
+    text = unicodedata.normalize("NFC", _unmask(quote))
+    if not _AGREE.search(text):
+        return False
+    return bool(
+        _MONEY.search(text) or _CHARGE.search(unicodedata.normalize("NFC", _unmask(notice)))
+    )
 
 
 # --- A fee that is due --------------------------------------------------------------------

@@ -12,7 +12,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 ZONE = ZoneInfo("Asia/Kolkata")
-_EVENING = time(19, 0)
+_EVENING, _MORNING = time(19, 0), time(8, 0)
 
 # India has had one offset and no daylight saving since 1945.
 _TIMEZONE = (
@@ -41,6 +41,10 @@ class Entry:
 
 def evening_before(day: date) -> datetime:
     return datetime.combine(day - timedelta(days=1), _EVENING, ZONE)
+
+
+def morning_of(day: date) -> datetime:
+    return datetime.combine(day, _MORNING, ZONE)
 
 
 def write(entry: Entry, stamp: datetime) -> bytes:
